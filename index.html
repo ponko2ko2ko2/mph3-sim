@@ -524,49 +524,10 @@
   .rc-tabs { display:flex; gap:6px; margin-bottom:8px; }
   .rc-tab { flex:1; padding:9px 8px; font-size:0.95rem; font-weight:700; border:1px solid var(--border); border-radius:6px; background:#f8fafc; cursor:pointer; }
   .rc-tab.active { background:var(--primary); color:#fff; border-color:var(--primary); }
-  .rc-filter { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:6px; font-size:0.85rem; }
-  .rc-filter select { font-size:0.95rem; padding:5px; }
-  .rc-desc { font-size:0.76rem; color:var(--muted); margin-bottom:8px; line-height:1.5; }
-  .rc-rank { font-weight:700; font-size:0.85rem; margin:8px 2px 2px; color:var(--primary); }
-  .rc-card { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:10px; }
-  .rc-h { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px; }
-  .rc-title { font-weight:700; font-size:1rem; }
-  .rc-time { font-size:0.72rem; background:#e0f2fe; color:#075985; border-radius:10px; padding:1px 8px; }
-  .rc-time.late { background:#fee2e2; color:#991b1b; }
-  .rc-job { font-size:0.72rem; background:#f1f5f9; border-radius:10px; padding:1px 8px; }
-  .rc-sks { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:4px; }
-  .rc-sk { font-size:0.8rem; background:#dcfce7; color:#166534; border-radius:4px; padding:2px 6px; }
-  .rc-sk.neg { background:#fee2e2; color:#991b1b; }
-  .rc-note, .rc-w { font-size:0.76rem; color:var(--muted); line-height:1.5; margin-bottom:4px; }
-  .rc-tbl { width:100%; border-collapse:collapse; font-size:0.84rem; margin:4px 0; }
-  .rc-tbl td { border-top:1px solid var(--border); padding:4px 4px; vertical-align:top; }
-  .rc-tbl td:first-child { width:2.2em; font-weight:700; white-space:nowrap; }
-  .rc-alt { display:block; font-size:0.72rem; color:var(--muted); }
-  .rc-set { font-size:0.8rem; color:var(--muted); }
-  .rc-st { display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:0.84rem; margin:4px 0; }
-  .rc-def small { color:var(--muted); font-size:0.7rem; }
-  .rc-r { display:inline-block; font-size:0.76rem; background:#f1f5f9; border-radius:4px; padding:1px 5px; margin-right:3px; }
-  .rc-r.neg { color:#b91c1c; }
-  .rc-warn { font-size:0.74rem; color:#b45309; margin:3px 0; }
-  .rc-add { font-size:0.8rem; border-top:1px dashed var(--border); margin-top:6px; padding-top:6px; }
-  .rc-addrow { margin-top:4px; line-height:1.9; }
-  .rc-lab { display:block; font-size:0.74rem; color:var(--muted); }
-  .rc-chip { display:inline-block; font-size:0.78rem; border-radius:4px; padding:1px 6px; margin:0 4px 2px 0; }
-  .rc-chip.ok { background:#dbeafe; color:#1e40af; }
-  .rc-chip.sw { background:#fef3c7; color:#92400e; }
-  .rc-chip small { display:block; font-size:0.66rem; color:#78716c; }
-  .rc-none, .rc-prog { font-size:0.76rem; color:var(--muted); }
-  .rc-more summary { cursor:pointer; font-size:0.78rem; color:var(--primary); }
-  .rc-rs { font-size:0.8rem; margin-top:6px; line-height:1.55; }
-  .rc-rs summary { cursor:pointer; color:var(--primary); }
-  .rc-btns { margin-top:8px; }
-  .rc-btns .btn, .rc-addbtn { padding:6px 10px; font-size:0.8rem; }
 
   .charm-row { display:flex; gap:6px; margin-bottom:6px; }
   .charm-row select { flex:2; font-size:1rem; padding:6px; min-width:0; }
   .charm-row input { flex:1; font-size:1rem; padding:6px; min-width:0; width:70px; }
-  .cs-chip { display:inline-block; background:#fef3c7; color:#92400e; border-radius:4px; padding:1px 7px; margin:0 4px 3px 0; }
-  .cs-ex { background:#fffbeb; border:1px solid #f59e0b; color:#92400e; border-radius:6px; padding:5px 8px; margin:2px 0; font-size:0.78rem; text-align:left; cursor:pointer; }
   .cs-ok { color:#166534; font-weight:700; }
 
   /* ===== モンハン風テーマ（革・羊皮紙・真鍮） ===== */
@@ -645,8 +606,6 @@
   .mat-chip { background: #f9f0d6; border-color: #c9a766; color: #2b1d10; }
   .mat-chip.on { background: #dfecc8; border-color: #8cb36d; }
   .mat-chip.off { background: #f4d4cf; border-color: #d39a93; color: #8a1f17; }
-  .cs-chip { background: #7a1f1a; color: #ffe9b0; }
-  .cs-ex { background: #fbf0cc; border-color: var(--gold-d); color: #5a1612; }
   .cs-ok { color: #2f6b3a; }
   .rc-tab, .main-tab { background: #e3cf9c; border-color: var(--gold-d); color: #3b2610; }
   .rc-tab.active, .main-tab.active { background: #7a1f1a; color: #ffe9b0; border-color: #3b0f0c; }
@@ -680,7 +639,6 @@
   .preset-row .btn { padding: 6px 10px; font-size: 0.82rem; }
   .ct-filter { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
   .ct-filter select { font-size: 16px; padding: 7px; background: #fbf4de; border: 1px solid var(--gold-d); border-radius: 4px; color: #2b1d10; min-width: 0; }
-  .card-extra { margin-top:8px; } .cx-note { font-size:.78rem; color:#78350f; margin:6px 0 4px; } .cx-chip { cursor:default; }
   .use-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; }
   .use-owned { font-size:.95rem; font-weight:700; color:var(--primary); display:flex; align-items:center; gap:6px; }
   .use-row .btn { min-width:110px; }
@@ -1066,29 +1024,11 @@ function getSearchParams() {
            pins: Object.assign({}, PINS), excl: new Set(EXCL) };
 }
 
-function rankAllowed(decoRank, maxRank) {
-  const order = { "下位": 1, "上位": 2, "G級": 3 };
-  return (order[decoRank] || 99) <= (order[maxRank] || 1);
-}
+
 
 // Fast slot packing check: given armor slots array [s0..s4] + weapon slot [wslots],
 // can we fit required 3-slot, 2-slot, and 1-slot decorations?
-function canPackSlots(slotCaps, req3, req2, req1) {
-  const caps = slotCaps.slice().sort((a, b) => b - a);
-  for (let i = 0; i < req3; i++) {
-    if (caps.length === 0 || caps[0] < 3) return false;
-    caps[0] -= 3;
-    caps.sort((a, b) => b - a);
-  }
-  for (let i = 0; i < req2; i++) {
-    if (caps.length === 0 || caps[0] < 2) return false;
-    caps[0] -= 2;
-    caps.sort((a, b) => b - a);
-  }
-  let rem = 0;
-  for (let i = 0; i < caps.length; i++) rem += caps[i];
-  return rem >= req1;
-}
+
 
 // Evaluate active & negative skills from total skill points
 function evaluateAllSkills(pts) {
@@ -1739,7 +1679,7 @@ function renderResults(list) {
 
 // ===== ランク・素材による除外 =====
 function hvText(hv) { return (hv[0] < 99 ? "HR" + hv[0] : "") + (hv[1] < 99 ? (hv[0] < 99 ? "/" : "") + "村★" + hv[1] : ""); }
-function rankName(hv) { return hvText(hv); }
+
 function hvOk(hv, lim) { return hv[0] <= lim.hr || hv[1] <= lim.v; }
 const HR_MAX = 6, V_MAX = 6;
 function getLim() {
@@ -1747,11 +1687,7 @@ function getLim() {
   return { hr: h ? +h.value : HR_MAX, v: v ? +v.value : V_MAX };
 }
 // 「祖龍の上鱗*2」→ グループ「祖龍」 / 「の」を含まない素材は素材名そのものがグループ
-function matGroup(m) {
-  const n = m.replace(/\*\d+$/, "");
-  const i = n.indexOf("の");
-  return i > 0 ? n.slice(0, i) : n;
-}
+
 const SIB = [["イベント","@(海賊Ｊチケット|黒い水晶チケット|黒い竜革チケット|剣豪の奥義書|財宝Ｊチケット|少年探偵団の証|白鴉の羽根|鈴蘭最強の証|地上最強の証明|電撃Ｇチケット|電撃チケット|伝説Ｊチケット|ネギま！仮契約書|ビッグボスの称号|ファミ通ＳＴ|ファミ通ＧＴ|ファミ通チケット|ファミ通ＰＴ|武装への招待状|古き大妖の牙|マガジンチケット|マフモフチケット|モンハン部入部届|ユニクロチケット)"],["訓練場","剣聖のピアス|増弾のピアス"],["レア素材","@.*紅玉|.*宝玉|.*碧玉|.*仙骨|.*龍玉"],["アマツマガツチ","@嵐.*|天空の龍玉"],["アルバトリオン","@煌黒龍.*|瑠璃色の龍玉|砕けた天角|天をつらぬく角"],["ウカムルバス","@崩竜.*"],["アカムトルム","@覇竜.*"],["ジエン・モーラン","@峯山龍.*|大地の龍玉|たくましい龍牙|猛々しい龍鋭牙"],["イビルジョー","@恐暴竜.*"]];
 const SIB_RE = SIB.map(([n, p]) => ({ name: n, re: new RegExp("^(?:" + (p.startsWith("@") ? p.slice(1) : p.split("|").map(x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")) + ")$") }));
 let OFF_GROUPS = new Set();
@@ -1889,25 +1825,10 @@ function applyCharmState(c) {
 function updateCharmBadge() { const b = document.getElementById("charmBadge"); if (b) b.textContent = (typeof OWNED !== "undefined" && OWNED.length) ? "登録 " + OWNED.length + "件" : "なし"; }
 let CHARM_T = null; // 実データから作る: {古:{s1:{sys:max}, s2:{sys:[min,max]}, sl}, 光:{...}}
 const CHARM_TN = { "古": "古びたお守り", "光": "光るお守り" };
-function ensureCharmT() {
-  if (CHARM_T) return;
-  const T = { 古: { s1: {}, s2: {}, sl: 0 }, 光: { s1: {}, s2: {}, sl: 0 } };
-  charmList().forEach(c => { const t = T[c.ty];
-    t.s1[c.s1] = Math.max(t.s1[c.s1] || 0, c.p1);
-    if (c.s2) { const r = t.s2[c.s2] || (t.s2[c.s2] = [99, -99]); r[0] = Math.min(r[0], c.p2); r[1] = Math.max(r[1], c.p2); }
-    t.sl = Math.max(t.sl, c.sl); });
-  CHARM_T = T;
-}
+
 // 実データでの絞り込み（種類・スキル・ポイント・スロットが決まっているものだけ条件にする）
-function charmQ(o) {
-  return charmList().filter(c => (!o.ty || c.ty === o.ty) && (o.sl == null || c.sl === o.sl) && (!o.s1 || c.s1 === o.s1) && (!o.p1 || c.p1 === o.p1)
-    && (!o.s2 || c.s2 === o.s2));
-}
-function charmCur() {
-  return { ty: document.getElementById("charmTy").value, sl: parseInt(document.getElementById("charmSl").value, 10) || 0,
-    s1: document.getElementById("charmS1").value, p1: parseInt(document.getElementById("charmP1").value, 10) || 0,
-    s2: document.getElementById("charmS2").value };
-}
+
+
 // ===== お守り入力: 実在する組み合わせだけが選べる（スキルは上下どちらに入れてもOK） =====
 let CHARM_LOCK = false;
 const sgn = v => (v > 0 ? "+" : "") + v;
@@ -1993,8 +1914,8 @@ function charmLimitText() {
   const which = [by["古"] ? "古びた" : "", by["光"] ? "光る" : ""].filter(Boolean).join("・");
   el.textContent = "この条件に合う実在のお守り: " + (which || "なし") + mat;
 }
-function clampCharmInputs() {}
-function fillCharmSelects() { refreshCharmSelects(); }
+
+
 function initCharm() {
   refreshCharmSelects(true);
   document.getElementById("charmSl").value = "0"; refreshCharmSelects();
@@ -2039,7 +1960,7 @@ function bestTable(list) {
   });
   return [...m.values()];
 }
-function charmSkillsOf(c) { const sk = {}; sk[c.s1] = c.p1; if (c.s2) sk[c.s2] = (sk[c.s2] || 0) + c.p2; return sk; }
+
 // 入力したお守りが実在するか
 function charmRealCheck() {
   const el = document.getElementById("charmReal"); if (!el) return;
@@ -2050,42 +1971,7 @@ function charmRealCheck() {
   el.innerHTML = L.length ? `<span class="cs-ok">✔ 実在します</span>${f.B ? "" : "（もう一方のスキルは問わず）"}（出るのは：${[by["古"] ? "古びた" : "", by["光"] ? "光る" : ""].filter(Boolean).join("・")}）` : '<span style="color:#b91c1c;font-weight:700">✖ このデータには存在しない組み合わせです</span>';
 }
 // ===== このお守りで追加できるスキル =====
-function charmExtras(charm, box) {
-  if (!selectedSkills.length) { box.innerHTML = '<span class="cs-note">先にスキルを1つ以上選んでください。</span>'; return; }
-  const myRun = box._run = (box._run || 0) + 1;
-  const params = getSearchParams(); params.timeLimit = 250;
-  const jr = document.querySelector('input[name="job"]:checked');
-  const baseT = selectedSkills.map(s => ({ sys: s.sys, req: s.req }));
-  const cands = SKILL_CATALOG.filter(c => !(c.type && jr && c.type !== (jr.value === "剣" ? 1 : 2)) && !selectedSkills.some(s => s.sys === c.sys && s.req >= c.req));
-  const okWith = (cand, ch) => solveBuilds(baseT.filter(t => t.sys !== cand.sys).concat([{ sys: cand.sys, req: cand.req }]), Object.assign({}, params, { charm: ch }), 1).length > 0;
-  const withC = [], without = new Set(); let i = 0;
-  box.innerHTML = '<span class="cs-note">計算中… <span class="exp">0%</span></span>';
-  const step = () => {
-    if (box._run !== myRun) return;
-    const t0 = performance.now();
-    while (i < cands.length && performance.now() - t0 < 40) {
-      const c = cands[i++];
-      if (okWith(c, null)) { without.add(c.name); continue; }
-      if (okWith(c, charm)) withC.push(c);
-    }
-    const pe = box.querySelector(".exp"); if (pe) pe.textContent = Math.round(i / cands.length * 100) + "%";
-    if (i < cands.length) { setTimeout(step, 0); return; }
-    if (!withC.length) { box.innerHTML = '<span class="cs-note">このお守りで新しく追加できるスキルはありません（お守りなしでも追加できるスキルが' + without.size + '種類あります）。</span>'; return; }
-    box.innerHTML = '<div class="cs-note">このお守りがあると、いま選んでいるスキルに加えてこれも付けられます（' + withC.length + '種類）。押すと追加して検索します。</div>';
-    withC.forEach(c => {
-      const b = document.createElement("button"); b.className = "extra-chip"; b.textContent = "+ " + c.name;
-      b.onclick = () => {
-        if (!selectedSkills.some(x => x.sys === c.sys && x.req >= c.req)) { selectedSkills.filter(x => x.sys === c.sys).forEach(x => toggleSkill(x)); toggleSkill(c); }
-        window.CHARM_OVR = charm;
-        try { runSearch(); } finally { window.CHARM_OVR = null; }
-        if (isNarrow()) setView("result", true);
-      };
-      box.appendChild(b);
-    });
-    box.insertAdjacentHTML("beforeend", '<div class="cs-note" style="margin-top:4px">お守りなしでも追加できるスキル: ' + without.size + '種類（上には含めていません）</div>');
-  };
-  setTimeout(step, 0);
-}
+
 // ===== お守り表（実データの一覧） =====
 const CT = { q: "", ty: "", sl: "", sk: "", minp: 0, sort: "n", view: "list", limit: 100 };
 function renderCharmTable() {
@@ -2166,8 +2052,7 @@ function renderOwned() {
   const godOnly = lsGet("mhp3_godonly") === "1";
   const gc = document.getElementById("godOnlyChk"); if (gc) gc.checked = godOnly;
   const gn = document.getElementById("godOnlyNote"); if (gn) gn.textContent = godOnly ? "（神おま " + OWNED.filter(godOf).length + " / " + OWNED.length + " 件を表示中。検索には全件を使います）" : "";
-  el.innerHTML = (OWNED.length ? OWNED.map((c, i) => godOnly && !godOf(c) ? "" : `<div style="display:flex;gap:6px;align-items:center;padding:3px 0;border-top:1px solid var(--border)"><span style="flex:1">${ownedText(c)}${godOf(c) ? ' <span class="god-badge" title="テーブル'+godOf(c).join('・')+'にある神おま">神おま</span>' : ""}</span><button class="btn btn-secondary" data-ex="${i}" style="padding:3px 10px">追加できるスキル</button><button class="btn btn-secondary" data-del="${i}" style="padding:3px 10px">削除</button></div><div id="ownedEx${i}"></div>`).join("") : "") || '<span style="color:var(--muted)">' + (OWNED.length ? "神おまはまだありません" : "まだありません") + '</span>';
-  el.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => { const c = OWNED[+b.dataset.ex]; charmExtras({ skills: ownedSkills(c), slots: c.sl }, document.getElementById("ownedEx" + b.dataset.ex)); });
+  el.innerHTML = (OWNED.length ? OWNED.map((c, i) => godOnly && !godOf(c) ? "" : `<div style="display:flex;gap:6px;align-items:center;padding:3px 0;border-top:1px solid var(--border)"><span style="flex:1">${ownedText(c)}${godOf(c) ? ' <span class="god-badge" title="テーブル'+godOf(c).join('・')+'にある神おま">神おま</span>' : ""}</span><button class="btn btn-secondary" data-del="${i}" style="padding:3px 10px">削除</button></div>`).join("") : "") || '<span style="color:var(--muted)">' + (OWNED.length ? "神おまはまだありません" : "まだありません") + '</span>';
   el.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { OWNED.splice(+b.dataset.del, 1); saveOwned(); renderOwned(); });
 }
 function addOwned() {
