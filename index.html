@@ -775,7 +775,7 @@
         <select id="charmSl" style="font-size:1rem;padding:5px;"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
       <div style="margin-top:8px;"><button class="btn btn-secondary" id="charmAddBtn">↓ このお守りを「持っているお守り」に追加</button></div>
       <div style="margin-top:10px;font-weight:700;font-size:0.88rem;">持っているお守り</div>
-      <div id="ownedList" style="font-size:0.82rem;"></div>
+      <div id="ownedList" style="font-size:0.82rem;max-height:45vh;overflow-y:auto;-webkit-overflow-scrolling:touch;"></div>
       <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-secondary" id="ownedExpBtn">書き出す</button><button class="btn btn-secondary" id="ownedImpBtn">読み込む</button></div>
       <div id="ownedIO" style="display:none;margin-top:6px;"><textarea id="ownedTa" rows="6" style="width:100%;box-sizing:border-box;font-size:.9rem;" placeholder="1行に1つ（例）&#10;古:匠+5 / 斬れ味+3 スロ2"></textarea><div style="margin-top:4px;display:flex;gap:6px;align-items:center;"><button class="btn btn-accent" id="ownedImpOk" style="display:none">この内容で読み込む（追加）</button><span id="ownedIOmsg" style="font-size:.78rem;color:var(--muted)"></span></div></div>
     </details>
@@ -2183,7 +2183,8 @@ function runOwnedSearch() {
   });
   all.total = all.length; lastResults = all;
   document.getElementById("extraPanel").style.display = "none";
-  st.textContent = "持っているお守りで検索（" + (performance.now() - t0).toFixed(0) + " ms）— " + notes.join(" ／ ") + (timed ? " ※時間切れの分があります" : "");
+  const usable = notes.filter(n => !n.endsWith("なし")).length;
+  st.textContent = "持っているお守りで検索（" + (performance.now() - t0).toFixed(0) + " ms）— 登録" + OWNED.length + "件のうち、発動できるお守り " + usable + "件／構成 " + all.length + "件" + (timed ? " ※時間切れの分があります" : "");
   renderResults(all);
 }
 function initMatPanel() {
