@@ -685,6 +685,7 @@
   .use-owned { font-size:.95rem; font-weight:700; color:var(--primary); display:flex; align-items:center; gap:6px; }
   .use-row .btn { min-width:110px; }
   .charm-q { display:flex; align-items:center; gap:8px; margin-bottom:4px; } .charm-q input, #ctQ { flex:1; min-width:0; font-size:1rem; padding:6px 8px; border:1px solid #c9a766; border-radius:6px; background:#fffaf0; } .charm-q span { font-size:.75rem; color:var(--muted); white-space:nowrap; } #ctQ { flex:none; width:100%; box-sizing:border-box; margin-bottom:6px; grid-column:1 / -1; }
+  .extra-chips { max-height:30vh; overflow-y:auto; -webkit-overflow-scrolling:touch; }
   .ct-alt { color:#8a7a5a; }
   .ct-table { border-collapse: collapse; width: 100%; font-size: 0.82rem; margin-top: 6px; }
   .ct-table th, .ct-table td { border: 1px solid #d3b878; padding: 4px 6px; text-align: left; vertical-align: top; }
@@ -1529,6 +1530,10 @@ let EXTRA_RUN = 0;
 function runExtraSearch() {
   const myRun = ++EXTRA_RUN;
   const params = getSearchParams();
+  // 持っているお守りが登録されていれば、そのお守りのどれかで追加できるスキルを調べる
+  const charms = OWNED.length ? OWNED.map(c => ({ skills: ownedSkills(c), slots: c.sl })) : [null];
+  let dom = null;
+  if (OWNED.length) { dom = { skills: {}, slots: 0 }; charms.forEach(c => { for (const k in c.skills) dom.skills[k] = Math.max(dom.skills[k] || 0, c.skills[k]); dom.slots = Math.max(dom.slots, c.slots); }); }
   const baseTargets = selectedSkills.map(s => ({ sys: s.sys, req: s.req }));
   const extraPanel = document.getElementById("extraPanel");
   const extraChips = document.getElementById("extraChips");
@@ -1536,14 +1541,16 @@ function runExtraSearch() {
   const addable = []; let unknown = 0, i = 0;
   extraChips.innerHTML = '<span style="font-size:0.82rem; color:#78350f;">追加できるスキルを調べています… <span id="exProg">0%</span></span>';
   extraPanel.style.display = "block";
+  const ok = (T, ch) => { const r = solveBuilds(T, Object.assign({}, params, { timeLimit: 300 }, ch ? { charm: ch } : {}), 1); if (r.timedOut && !r.length) unknown++; return r.length > 0; };
   const step = () => {
     if (myRun !== EXTRA_RUN) return;
     const t1 = performance.now();
     while (i < cands.length && performance.now() - t1 < 60) {
       const cand = cands[i++];
-      const testTargets = baseTargets.filter(t => t.sys !== cand.sys).concat([{ sys: cand.sys, req: cand.req }]);
-      const found = solveBuilds(testTargets, Object.assign({}, params, { timeLimit: 300 }), 1);
-      if (found.length > 0) addable.push(cand); else if (found.timedOut) unknown++;
+      const T = baseTargets.filter(t => t.sys !== cand.sys).concat([{ sys: cand.sys, req: cand.req }]);
+      if (!OWNED.length) { if (ok(T, null)) addable.push(cand); continue; }
+      if (!ok(T, dom)) continue; // どのお守りでも無理（全お守りの最大値を合わせた仮想お守りで不可）
+      if (charms.some(ch => ok(T, ch))) addable.push(cand);
     }
     if (i < cands.length) {
       const p = document.getElementById("exProg"); if (p) p.textContent = Math.round(i / cands.length * 100) + "%";
@@ -1557,10 +1564,10 @@ function runExtraSearch() {
         const chip = document.createElement("button");
         chip.className = "extra-chip";
         chip.textContent = `+ ${sk.name}`;
-        chip.onclick = () => { toggleSkill(sk); runSearch(); };
+        chip.onclick = () => { toggleSkill(sk); smartSearch(); };
         extraChips.appendChild(chip);
       });
-      if (unknown) { const u = document.createElement("div"); u.style.cssText = "width:100%;font-size:.74rem;color:#78350f"; u.textContent = unknown + "種類は時間切れで未判定です。"; extraChips.appendChild(u); }
+      if (unknown) { const u = document.createElement("div"); u.style.cssText = "width:100%;font-size:.74rem;color:#78350f"; u.textContent = unknown + "件は時間切れで未判定です。"; extraChips.appendChild(u); }
     }
   };
   setTimeout(step, 10);
@@ -1598,27 +1605,6 @@ function soInfo(armors, tsys, prm, bGender) {
         p.cands.map(c => '<div>' + c.name + ' <span class="mo">' + sl(c.slots) + '・防御' + c.def + '・' + hvText(c.hv) + (c.gender ? '・' + c.gender + 'のみ' : '') + '</span></div>').join("") + '</div></details>';
     }).join("") + '</div>';
   return out;
-}
-// この構成（防具・お守りそのまま）の空きスロットに、装飾品で足せるスキル
-function cardExtras(item, btn, out) {
-  btn.disabled = true; btn.textContent = "調べています…";
-  out.innerHTML = "";
-  setTimeout(() => {
-    const params = getSearchParams();
-    params.pins = {}; item.armors.forEach(a => { params.pins[a.part] = a.name; });
-    params.charm = item.charm || null; params.timeLimit = 200;
-    const base = selectedSkills.map(s => ({ sys: s.sys, req: s.req }));
-    const add = [];
-    SKILL_CATALOG.forEach(cand => {
-      if (selectedSkills.some(s => s.sys === cand.sys && s.req >= cand.req)) return;
-      const T = base.filter(t => t.sys !== cand.sys).concat([{ sys: cand.sys, req: cand.req }]);
-      if (solveBuilds(T, params, 1).length > 0) add.push(cand);
-    });
-    btn.disabled = false; btn.textContent = "調べ直す";
-    out.innerHTML = add.length
-      ? '<div class="cx-note">空きスロ' + item.freeSlots + 'で、装飾品を変えるだけで追加できるスキル（防具・お守りはそのまま）：</div><div class="extra-chips">' + add.map(c => '<span class="extra-chip cx-chip">' + c.name + '</span>').join("") + '</div>'
-      : '<div class="cx-note">この構成のままでは、追加できるスキルはありません（防具を変えれば増える場合があります）。</div>';
-  }, 10);
 }
 function renderResults(list) {
   const container = document.getElementById("resultsContainer");
@@ -1690,9 +1676,7 @@ function renderResults(list) {
         <div><div><strong>装飾品：</strong>${decoText}</div>${decoMatHtml(item.decos)}</div>
         <div><button class="copy-btn">構成をコピー</button> <button class="copy-btn share-btn">共有</button> <button class="copy-btn save-btn">★ 保存</button></div>
       </div>
-      <div class="card-extra"><button class="copy-btn cx-btn">この構成にさらに追加できるスキルを調べる</button><div class="cx-out"></div></div>
     `;
-    card.querySelector(".cx-btn").onclick = function () { cardExtras(item, this, card.querySelector(".cx-out")); };
     card.querySelectorAll(".pinb").forEach(pb => pb.onclick = () => {
       const part = pb.dataset.part, name = pb.dataset.name;
       if (PINS[part] === name) delete PINS[part]; else { PINS[part] = name; EXCL.delete(part + "|" + name); }
@@ -2182,10 +2166,10 @@ function runOwnedSearch() {
     for (const x of r) all.push(x);
   });
   all.total = all.length; lastResults = all;
-  document.getElementById("extraPanel").style.display = "none";
   const usable = notes.filter(n => !n.endsWith("なし")).length;
   st.textContent = "持っているお守りで検索（" + (performance.now() - t0).toFixed(0) + " ms）— 登録" + OWNED.length + "件のうち、発動できるお守り " + usable + "件／構成 " + all.length + "件" + (timed ? " ※時間切れの分があります" : "");
   renderResults(all);
+  if (all.length) runExtraSearch(); else { EXTRA_RUN++; document.getElementById("extraPanel").style.display = "none"; }
 }
 function initMatPanel() {
   document.getElementById("subTitle").textContent = `防具${ARMORS.length}件・装飾品${DECOS.length}種内蔵 ／ オフライン高速探索`;
