@@ -743,6 +743,7 @@
   details.adv { margin-top:6px; border:1px dashed var(--gold-d,#a8792a); border-radius:5px; padding:0 8px 8px; }
   details.adv > summary { padding:9px 0; font-weight:700; cursor:pointer; font-size:.88rem; min-height:36px; }
   details.adv > summary .sum { color:#7a1f1a; font-weight:700; font-size:.78rem; }
+.sv-sum{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;cursor:pointer;-webkit-tap-highlight-color:transparent}.sv-arw{font-size:.8rem;color:#6b7280;width:1em}.sv-sk{display:flex;flex-wrap:wrap;gap:4px}
 </style>
 
 </head>
@@ -1530,35 +1531,59 @@ let EXTRA_RUN = 0;
 function runExtraSearch() {
   const myRun = ++EXTRA_RUN;
   const params = getSearchParams();
-  // 持っているお守りが登録されていれば、そのお守りのどれかで追加できるスキルを調べる
-  const charms = OWNED.length ? OWNED.map(c => ({ skills: ownedSkills(c), slots: c.sl })) : [null];
+  // お守り：登録されていれば、そのうち「他のお守りに上位互換されていないもの」だけを調べる（結果は同じで、検索回数が減る）
+  let charms = OWNED.length ? OWNED.map(c => ({ skills: ownedSkills(c), slots: c.sl })) : [null];
+  if (OWNED.length) {
+    const dominated = (x, y) => y !== x && y.slots >= x.slots && Object.keys(x.skills).every(k => (y.skills[k] || 0) >= x.skills[k]) &&
+      (y.slots > x.slots || Object.keys(y.skills).some(k => (y.skills[k] || 0) > (x.skills[k] || 0)) || charms.indexOf(y) < charms.indexOf(x));
+    charms = charms.filter(x => !charms.some(y => dominated(x, y)));
+  }
   let dom = null;
   if (OWNED.length) { dom = { skills: {}, slots: 0 }; charms.forEach(c => { for (const k in c.skills) dom.skills[k] = Math.max(dom.skills[k] || 0, c.skills[k]); dom.slots = Math.max(dom.slots, c.slots); }); }
   const baseTargets = selectedSkills.map(s => ({ sys: s.sys, req: s.req }));
   const extraPanel = document.getElementById("extraPanel");
   const extraChips = document.getElementById("extraChips");
   const cands = SKILL_CATALOG.filter(cand => !selectedSkills.some(s => s.sys === cand.sys && s.req >= cand.req));
-  const addable = []; let unknown = 0, i = 0;
+  const addable = []; let i = 0;
+  // 手順1：いま出ている検索結果のどれかが、すでにそのスキルも満たしていれば、再検索なしで「追加できる」と確定
+  const res = (typeof lastResults !== "undefined" && lastResults) ? lastResults : [];
+  const rest = [];
+  cands.forEach(cand => { if (res.some(r => r.finalPts && (r.finalPts[cand.sys] || 0) >= cand.req)) addable.push(cand); else rest.push(cand); });
   extraChips.innerHTML = '<span style="font-size:0.82rem; color:#78350f;">追加できるスキルを調べています… <span id="exProg">0%</span></span>';
   extraPanel.style.display = "block";
-  const ok = (T, ch) => { const r = solveBuilds(T, Object.assign({}, params, { timeLimit: 300 }, ch ? { charm: ch } : {}), 1); if (r.timedOut && !r.length) unknown++; return r.length > 0; };
+  // 判定は必ず最後まで行う（時間切れの場合は、制限を延ばして繰り返す）
+  const ok = (T, ch) => {
+    let lim = 1000;
+    for (;;) {
+      const r = solveBuilds(T, Object.assign({}, params, { timeLimit: lim }, ch ? { charm: ch } : {}), 1);
+      if (!r.timedOut || r.length) return r.length > 0;
+      lim *= 4;
+    }
+  };
+  const hot = []; // 直近で成功したお守りを先に試す
   const step = () => {
     if (myRun !== EXTRA_RUN) return;
     const t1 = performance.now();
-    while (i < cands.length && performance.now() - t1 < 60) {
-      const cand = cands[i++];
+    while (i < rest.length && performance.now() - t1 < 60) {
+      const cand = rest[i++];
       const T = baseTargets.filter(t => t.sys !== cand.sys).concat([{ sys: cand.sys, req: cand.req }]);
       if (!OWNED.length) { if (ok(T, null)) addable.push(cand); continue; }
-      if (!ok(T, dom)) continue; // どのお守りでも無理（全お守りの最大値を合わせた仮想お守りで不可）
-      if (charms.some(ch => ok(T, ch))) addable.push(cand);
+      { // 全お守りの最大値を合わせた仮想のお守りでも「不可能」と確定すれば、どのお守りでも不可能（短時間で判定できない場合は、この手順を飛ばして個別に調べる）
+        const rd = solveBuilds(T, Object.assign({}, params, { timeLimit: 400, charm: dom }), 1);
+        if (!rd.length && !rd.timedOut) continue;
+      }
+      const order = hot.concat(charms.filter(c => !hot.includes(c)));
+      const hit = order.find(ch => ok(T, ch));
+      if (hit) { addable.push(cand); const k = hot.indexOf(hit); if (k >= 0) hot.splice(k, 1); hot.unshift(hit); }
     }
-    if (i < cands.length) {
-      const p = document.getElementById("exProg"); if (p) p.textContent = Math.round(i / cands.length * 100) + "%";
+    if (i < rest.length) {
+      const p = document.getElementById("exProg"); if (p) p.textContent = Math.round(i / rest.length * 100) + "%";
       setTimeout(step, 0); return;
     }
+    addable.sort((x, y) => SKILL_CATALOG.indexOf(x) - SKILL_CATALOG.indexOf(y));
     extraChips.innerHTML = "";
     if (addable.length === 0) {
-      extraChips.innerHTML = '<span style="font-size:0.82rem; color:#78350f;">この条件に、もう1つ追加して発動できるスキルは見つかりませんでした。</span>';
+      extraChips.innerHTML = '<span style="font-size:0.82rem; color:#78350f;">この条件に、もう1つ追加して発動できるスキルはありません。</span>';
     } else {
       addable.forEach(sk => {
         const chip = document.createElement("button");
@@ -1567,7 +1592,6 @@ function runExtraSearch() {
         chip.onclick = () => { toggleSkill(sk); smartSearch(); };
         extraChips.appendChild(chip);
       });
-      if (unknown) { const u = document.createElement("div"); u.style.cssText = "width:100%;font-size:.74rem;color:#78350f"; u.textContent = unknown + "件は時間切れで未判定です。"; extraChips.appendChild(u); }
     }
   };
   setTimeout(step, 10);
@@ -2309,6 +2333,7 @@ let svQ = "", svSort = "new"; const svCmp = new Set();
 const OWN_KEY = "mhp3_owned";
 function getOwn() { try { return JSON.parse(lsGet(OWN_KEY) || "{}") || {}; } catch (e) { return {}; } }
 function setOwn(o) { lsSet(OWN_KEY, JSON.stringify(o)); }
+const svOpen = new Set();
 function renderSaved() {
   const box = document.getElementById("savedPanel");
   const list = loadSaved();
@@ -2417,12 +2442,14 @@ function renderSaved() {
       return `<div class="dm-make" data-name="${k}" data-n="${v}"><strong>${k}</strong> 作成済 <button class="stp dn">－</button><span class="cnt">${c}</span>/${v}<button class="stp up">＋</button> <span class="dm-un">（1個: ${decoItems(k).map(m => m.replace(/\*(\d+)$/, "×$1")).join(", ")}）</span></div>`;
     }).join("");
     const r = rec.res || [0, 0, 0, 0, 0];
+    const isOpen = svOpen.has(rec.id);
     card.innerHTML = `
+      <div class="sv-sum" role="button" tabindex="0"><span class="sv-arw">${isOpen ? "▼" : "▶"}</span><span class="badge">${dts}</span><span class="sv-sk">${(rec.active || []).map(s => `<span class="badge badge-skill">${s}</span>`).join("")}</span></div>
+      <div class="sv-body"${isOpen ? "" : ' style="display:none"'}>
       <div class="result-header">
         <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; flex:1;">
           <span class="result-title">#${idx + 1}</span>
           <label class="cmp-pick"><input type="checkbox" class="cmp-ck"${svCmp.has(rec.id) ? " checked" : ""}> 比較</label>
-          <span class="badge">${dts}</span>
           <span class="badge">${rec.gender || ""}</span>
           <span class="badge">合計防御: ${rec.def}</span>
           <span class="badge">空きスロ: ${rec.freeSlots} / ${rec.totalSlots}</span>
@@ -2441,7 +2468,11 @@ function renderSaved() {
         <div><div><strong>装飾品：</strong>${decoText}</div>${decoMake ? '<div class="deco-make-box">' + decoMake + '</div>' : ""}
           <div class="remain"><strong>残り必要素材</strong> <span class="remain-prog"></span><div class="remain-text"></div></div></div>
         <div><button class="copy-btn cp">構成をコピー</button> <button class="copy-btn rs">この条件で再検索</button> <button class="copy-btn del-btn dl">削除</button></div>
+      </div>
       </div>`;
+    const sum = card.querySelector(".sv-sum"), body = card.querySelector(".sv-body");
+    const tgl = () => { const o = body.style.display === "none"; body.style.display = o ? "" : "none"; sum.querySelector(".sv-arw").textContent = o ? "▼" : "▶"; if (o) svOpen.add(rec.id); else svOpen.delete(rec.id); };
+    sum.onclick = tgl; sum.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tgl(); } };
     card.querySelector(".memo-input").onchange = ev => {
       const cur = loadSaved(); const t = cur.find(x => x.id === rec.id);
       if (t) { t.memo = ev.target.value; storeSaved(cur); }
