@@ -780,6 +780,7 @@
         <select id="charmSl" style="font-size:1rem;padding:5px;"><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
       <div style="margin-top:8px;"><button class="btn btn-secondary" id="charmAddBtn">↓ このお守りを「持っているお守り」に追加</button></div>
       <div style="margin-top:10px;font-weight:700;font-size:0.88rem;">持っているお守り</div>
+      <label style="display:flex;gap:6px;align-items:center;font-size:.85rem;margin:4px 0"><input type="checkbox" id="godOnlyChk"> <span class="god-badge" style="margin:0">神おま</span>だけ表示 <span id="godOnlyNote" style="color:var(--muted);font-size:.75rem"></span></label>
       <div id="ownedList" style="font-size:0.82rem;max-height:45vh;overflow-y:auto;-webkit-overflow-scrolling:touch;"></div>
       <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-secondary" id="ownedExpBtn">書き出す</button><button class="btn btn-secondary" id="ownedImpBtn">読み込む</button></div>
       <div id="ownedIO" style="display:none;margin-top:6px;"><textarea id="ownedTa" rows="6" style="width:100%;box-sizing:border-box;font-size:.9rem;" placeholder="1行に1つ（例）&#10;古:匠+5 / 斬れ味+3 スロ2"></textarea><div style="margin-top:4px;display:flex;gap:6px;align-items:center;"><button class="btn btn-accent" id="ownedImpOk" style="display:none">この内容で読み込む（追加）</button><span id="ownedIOmsg" style="font-size:.78rem;color:var(--muted)"></span></div></div>
@@ -2158,10 +2159,14 @@ function initOwnedIO() {
 function saveOwned() { lsSet("mhp3_charms", JSON.stringify(OWNED)); }
 function ownedText(c) { return (c.ty ? (c.ty === "古" ? "古:" : "光:") : "") + c.s1 + sgn(c.p1) + (c.s2 && c.p2 ? " / " + c.s2 + sgn(c.p2) : "") + " スロ" + c.sl; }
 function renderOwned() {
+  { const g = document.getElementById("godOnlyChk"); if (g && !g._b) { g._b = 1; g.onchange = () => { lsSet("mhp3_godonly", g.checked ? "1" : "0"); renderOwned(); }; } }
   updateCharmBadge();
   const nt = document.getElementById("useOwnedNote"); if (nt) nt.textContent = OWNED.length ? "お守り：登録 " + OWNED.length + " 件で検索" : "お守り：なしで検索";
   const el = document.getElementById("ownedList"); if (!el) return;
-  el.innerHTML = OWNED.length ? OWNED.map((c, i) => `<div style="display:flex;gap:6px;align-items:center;padding:3px 0;border-top:1px solid var(--border)"><span style="flex:1">${ownedText(c)}${godOf(c) ? ' <span class="god-badge" title="テーブル'+godOf(c).join('・')+'にある神おま">神おま</span>' : ""}</span><button class="btn btn-secondary" data-ex="${i}" style="padding:3px 10px">追加できるスキル</button><button class="btn btn-secondary" data-del="${i}" style="padding:3px 10px">削除</button></div><div id="ownedEx${i}"></div>`).join("") : '<span style="color:var(--muted)">まだありません</span>';
+  const godOnly = lsGet("mhp3_godonly") === "1";
+  const gc = document.getElementById("godOnlyChk"); if (gc) gc.checked = godOnly;
+  const gn = document.getElementById("godOnlyNote"); if (gn) gn.textContent = godOnly ? "（神おま " + OWNED.filter(godOf).length + " / " + OWNED.length + " 件を表示中。検索には全件を使います）" : "";
+  el.innerHTML = (OWNED.length ? OWNED.map((c, i) => godOnly && !godOf(c) ? "" : `<div style="display:flex;gap:6px;align-items:center;padding:3px 0;border-top:1px solid var(--border)"><span style="flex:1">${ownedText(c)}${godOf(c) ? ' <span class="god-badge" title="テーブル'+godOf(c).join('・')+'にある神おま">神おま</span>' : ""}</span><button class="btn btn-secondary" data-ex="${i}" style="padding:3px 10px">追加できるスキル</button><button class="btn btn-secondary" data-del="${i}" style="padding:3px 10px">削除</button></div><div id="ownedEx${i}"></div>`).join("") : "") || '<span style="color:var(--muted)">' + (OWNED.length ? "神おまはまだありません" : "まだありません") + '</span>';
   el.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => { const c = OWNED[+b.dataset.ex]; charmExtras({ skills: ownedSkills(c), slots: c.sl }, document.getElementById("ownedEx" + b.dataset.ex)); });
   el.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { OWNED.splice(+b.dataset.del, 1); saveOwned(); renderOwned(); });
 }
