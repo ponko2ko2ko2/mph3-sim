@@ -744,6 +744,7 @@
   details.adv > summary { padding:9px 0; font-weight:700; cursor:pointer; font-size:.88rem; min-height:36px; }
   details.adv > summary .sum { color:#7a1f1a; font-weight:700; font-size:.78rem; }
 .sv-sum{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;cursor:pointer;-webkit-tap-highlight-color:transparent}.sv-arw{font-size:.8rem;color:#6b7280;width:1em}.sv-sk{display:flex;flex-wrap:wrap;gap:4px}
+.sv-prog{display:flex;gap:4px}.sv-pill{background:#f3f4f6;color:#4b5563}.sv-pill.ok{background:#dcfce7;color:#166534;font-weight:700}.sv-pill.none{opacity:.6}
 </style>
 
 </head>
@@ -2450,7 +2451,7 @@ function renderSaved() {
     const r = rec.res || [0, 0, 0, 0, 0];
     const isOpen = svOpen.has(rec.id);
     card.innerHTML = `
-      <div class="sv-sum" role="button" tabindex="0"><span class="sv-arw">${isOpen ? "▼" : "▶"}</span><span class="badge">${dts}</span><span class="sv-sk">${(rec.active || []).map(s => `<span class="badge badge-skill">${s}</span>`).join("")}</span></div>
+      <div class="sv-sum" role="button" tabindex="0"><span class="sv-arw">${isOpen ? "▼" : "▶"}</span><span class="badge">${dts}</span><span class="sv-prog"></span><span class="sv-sk">${(rec.active || []).map(s => `<span class="badge badge-skill">${s}</span>`).join("")}</span></div>
       <div class="sv-body"${isOpen ? "" : ' style="display:none"'}>
       <div class="result-header">
         <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; flex:1;">
@@ -2487,6 +2488,11 @@ function renderSaved() {
       const cur = loadSaved().find(x => x.id === rec.id) || rec;
       const ri = remainInfo(cur);
       card.querySelector(".remain-prog").textContent = `（残り ${ri.left} / ${ri.all} 個）`;
+      { const dn = cur.done || { a: {}, d: {} };
+        const na = cur.armors.filter(x => dn.a && dn.a[x.part]).length, ta = cur.armors.length;
+        const ents = Object.entries(cur.decos), td = ents.reduce((t, [, n]) => t + n, 0), nd = ents.reduce((t, [k, n]) => t + Math.min(n, (dn.d && dn.d[k]) || 0), 0);
+        const pill = (label, n, t) => `<span class="badge sv-pill ${t === 0 ? "none" : n >= t ? "ok" : ""}">${label} ${t === 0 ? "なし" : (n >= t ? "✓ " : "") + n + "/" + t}</span>`;
+        card.querySelector(".sv-prog").innerHTML = pill("防具", na, ta) + pill("装飾品", nd, td); }
       const ow = getOwn();
       card.querySelector(".remain-text").textContent = ri.left === 0 ? "すべて作成済みです" : Object.entries(ri.tot).map(([k, v]) => k + "×" + v + monOf(k) + (ow[k] ? "（所持" + ow[k] + (ow[k] >= v ? "・足りる" : "") + "）" : "")).join(", ");
     };
