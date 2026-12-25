@@ -2310,6 +2310,8 @@ function saveBuild(item, btn) {
   const list = loadSaved();
   const key = buildKey(rec);
   if (list.some(r => buildKey(r) === key)) { btn.textContent = "保存済みです"; setTimeout(() => btn.textContent = "★ 保存", 1500); return; }
+  rec.done = { a: {}, d: {} };
+  list.forEach(r => r.armors.forEach(x => { if (r.done && r.done.a && r.done.a[x.part] && rec.armors.some(y => y.part === x.part && y.name === x.name)) rec.done.a[x.part] = 1; }));
   list.unshift(rec); storeSaved(list);
   btn.textContent = "保存しました"; setTimeout(() => btn.textContent = "★ 保存", 1500);
   if (document.getElementById("savedPanel").style.display !== "none") renderSaved();
@@ -2336,7 +2338,11 @@ function setOwn(o) { lsSet(OWN_KEY, JSON.stringify(o)); }
 const svOpen = new Set();
 function renderSaved() {
   const box = document.getElementById("savedPanel");
-  const list = loadSaved();
+  let list = loadSaved();
+  { const dn = new Set(); list.forEach(r => r.armors.forEach(x => { if (r.done && r.done.a && r.done.a[x.part]) dn.add(x.part + "\t" + x.name); }));
+    let ch = false;
+    list.forEach(r => r.armors.forEach(x => { if (dn.has(x.part + "\t" + x.name)) { r.done = r.done || { a: {}, d: {} }; r.done.a = r.done.a || {}; if (!r.done.a[x.part]) { r.done.a[x.part] = 1; ch = true; } } }));
+    if (ch) { storeSaved(list); list = loadSaved(); } }
   document.getElementById("savedCount").textContent = list.length;
   box.innerHTML = `<div class="saved-tools">
       <span>保存 ${list.length} 件${storageBlocked ? "" : "（このブラウザに保存されています）"}</span>
@@ -2433,7 +2439,7 @@ function renderSaved() {
       if (!a) return `<tr><td>${x.part}</td><td><strong>${x.name}</strong></td><td colspan="4" style="color:#9ca3af;">データに見つかりません</td></tr>`;
       const dn = (rec.done && rec.done.a && rec.done.a[a.part]) ? " checked" : "";
       return `<tr><td>${a.part}</td>
-        <td><label class="mk"><input type="checkbox" class="ck-a" data-part="${a.part}"${dn}> <strong>${a.name}</strong></label> <span style="color:#6b7280; font-size:0.75rem;">(${hvText(a.hv)}・レア${a.rarity})</span></td>
+        <td><label class="mk"><input type="checkbox" class="ck-a" data-part="${a.part}" data-name="${a.name}"${dn}> <strong>${a.name}</strong></label> <span style="color:#6b7280; font-size:0.75rem;">(${hvText(a.hv)}・レア${a.rarity})</span></td>
         <td>${a.def}</td><td style="font-family:monospace;">${"O".repeat(a.slots) + "-".repeat(3 - a.slots)}</td>
         <td style="color:#4b5563;">${so.free.has(a.part) ? '<span class="so-tag">スロット目的</span> ' : ""}${armorSkStr(a)}</td><td class="mat-cell">${matText(a)}</td></tr>`;
     }).join("");
@@ -2488,7 +2494,14 @@ function renderSaved() {
       const all = loadSaved(); const t = all.find(x => x.id === rec.id);
       if (!t) return; t.done = t.done || { a: {}, d: {} }; fn(t.done); storeSaved(all); rec.done = t.done; refreshRemain(); if (window.buildOwnPanel) window.buildOwnPanel();
     };
-    card.querySelectorAll(".ck-a").forEach(c => c.onchange = () => saveDone(d => { if (c.checked) d.a[c.dataset.part] = 1; else delete d.a[c.dataset.part]; }));
+    card.querySelectorAll(".ck-a").forEach(c => c.onchange = () => {
+      const all = loadSaved(), nm = c.dataset.name, pt = c.dataset.part;
+      all.forEach(t => { if (t.armors.some(x => x.name === nm && x.part === pt)) { t.done = t.done || { a: {}, d: {} }; if (c.checked) t.done.a[pt] = 1; else delete t.done.a[pt]; } });
+      storeSaved(all); rec.done = (all.find(x => x.id === rec.id) || rec).done;
+      wrap.querySelectorAll(".ck-a").forEach(o => { if (o.dataset.name === nm && o.dataset.part === pt) o.checked = c.checked; });
+      cardsEls.forEach(cd => cd._refresh && cd._refresh());
+      if (window.buildOwnPanel) window.buildOwnPanel();
+    });
     card.querySelectorAll(".dm-make").forEach(el => {
       const n = +el.dataset.n, nm = el.dataset.name, cnt = el.querySelector(".cnt");
       const set = v => { v = Math.max(0, Math.min(n, v)); cnt.textContent = v; saveDone(d => { d.d[nm] = v; }); };
