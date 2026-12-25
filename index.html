@@ -746,6 +746,7 @@
 .sv-sum{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;cursor:pointer;-webkit-tap-highlight-color:transparent}.sv-arw{font-size:.8rem;color:#6b7280;width:1em}.sv-sk{display:flex;flex-wrap:wrap;gap:4px}
 .sv-prog{display:flex;gap:4px}.sv-pill{background:#f3f4f6;color:#4b5563}.sv-pill.ok{background:#dcfce7;color:#166534;font-weight:700}.sv-pill.none{opacity:.6}
 .god-badge{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:999px;font-size:.78rem;font-weight:800;letter-spacing:.08em;color:#5b3a00;background:linear-gradient(135deg,#fff3b0,#ffd54a 50%,#ffb300);box-shadow:0 0 6px 1px rgba(255,193,7,.75);border:1px solid #e0a000;text-shadow:0 0 2px #fff8}
+.sv-swap{padding:0 10px 8px}.sv-swbtn{background:#fff7d6!important;border-color:#e0a000!important;color:#5b3a00!important;font-weight:700}.sv-swpan{margin-top:6px}.sv-swrow{border-top:1px dashed #e5d9b0;padding:6px 0;display:flex;flex-direction:column;gap:4px}
 </style>
 
 </head>
@@ -977,6 +978,7 @@ function initUI() {
   loadState();
   renderSelectedSkills();
   renderSkillGrid();
+  ["change", "input"].forEach(ev => document.addEventListener(ev, e => { if (e.target && e.target.closest && e.target.closest("#condPanel, .cond-panel, #searchPanel, [data-cond]") || (e.target && /^(job|gender|wslots)$/.test(e.target.name || "")) || (e.target && /^(minDef|minR\d|noNegCb|hrSel|vSel|skillSearchInput)$/.test(e.target.id || ""))) saveState(); }, true));
 }
 
 function renderSelectedSkills() {
@@ -2210,6 +2212,7 @@ function initMatPanel() {
   { const o = document.createElement("option"); o.value = 0; o.textContent = "村なし"; vs.appendChild(o); }
   for (let i = 1; i <= V_MAX; i++) { const o = document.createElement("option"); o.value = i; o.textContent = "★" + i + (i === V_MAX ? "（最高）" : ""); vs.appendChild(o); }
   hs.value = HR_MAX; vs.value = V_MAX;
+  { const st0 = window._st0; if (st0) { if (st0.hr != null && st0.hr !== "" && hs.querySelector('option[value="' + st0.hr + '"]')) hs.value = st0.hr; if (st0.v != null && st0.v !== "" && vs.querySelector('option[value="' + st0.v + '"]')) vs.value = st0.v; } }
   [hs, vs].forEach(e => e.addEventListener("change", () => { updateMatSummary(); saveState(); updateCondSummary(); }));
   document.getElementById("matAllOn").onclick = () => { OFF_GROUPS = new Set(); saveOff(); renderMonGrid(); };
   document.querySelectorAll('input[name="job"]').forEach(r => r.addEventListener("change", () => renderSkillGrid()));
@@ -2256,6 +2259,7 @@ function applyState(st) {
 function loadState() {
   let st = null;
   try { st = JSON.parse(lsGet(STATE_KEY) || "null"); } catch (e) {}
+  window._st0 = st;
   if (st) {
     applyState(st);
     if (st.cat && (st.cat === "すべて" || SKILL_CATALOG.some(s => s.cat === st.cat))) activeCategory = st.cat;
@@ -2341,6 +2345,48 @@ let svQ = "", svSort = "new"; const svCmp = new Set();
 const OWN_KEY = "mhp3_owned";
 function getOwn() { try { return JSON.parse(lsGet(OWN_KEY) || "{}") || {}; } catch (e) { return {}; } }
 function setOwn(o) { lsSet(OWN_KEY, JSON.stringify(o)); }
+// ===== 保存構成：お守りを変えたら増えるスキル =====
+function recPts(rec, charm) {
+  const ar = rec.armors.map(findArmor); if (ar.some(x => !x)) return null;
+  const T = ar.find(a => a.part === "胴"), tu = ar.filter(a => a.torsoUp).length, pts = {};
+  ar.forEach(a => { if (!a.torsoUp) for (const k in a.skills) pts[k] = (pts[k] || 0) + a.skills[k]; });
+  if (T && tu > 0 && !T.torsoUp) for (const k in T.skills) pts[k] = (pts[k] || 0) + T.skills[k] * tu;
+  for (const [nm, n] of Object.entries(rec.decos || {})) { const d = DECOS.find(x => x.name === nm); if (!d) return null; for (const k in d.skills) pts[k] = (pts[k] || 0) + d.skills[k] * n; }
+  if (charm) for (const k in charm.skills) pts[k] = (pts[k] || 0) + charm.skills[k];
+  return pts;
+}
+function recSlotsOK(rec, csl) {
+  const ar = rec.armors.map(findArmor); if (ar.some(x => !x)) return null;
+  let c3 = 0, c2 = 0, c1 = 0; const add = n => { if (n === 3) c3++; else if (n === 2) c2++; else if (n === 1) c1++; };
+  ar.forEach(a => add(a.slots)); add(+((rec.cond || {}).wslots) || 0); add(csl || 0);
+  let n3 = 0, n2 = 0, n1 = 0;
+  for (const [nm, n] of Object.entries(rec.decos || {})) { const d = DECOS.find(x => x.name === nm); if (!d) return null; if (d.slots === 3) n3 += n; else if (d.slots === 2) n2 += n; else n1 += n; }
+  return { ok: packOK(n3, n2, n1, c3, c2, c1), cap: 3 * c3 + 2 * c2 + c1, used: 3 * n3 + 2 * n2 + n1 };
+}
+function lvlOf(sys, v) { const r = SKILL_RULES[sys]; if (!r) return null; for (const [th, label] of r) if (th > 0 && v >= th) return { th, label }; return null; }
+// この保存構成のお守りを ch に変えたとき、今の発動スキルを保ったまま増えるスキル（なければ空配列）
+function swapGain(rec, ch) {
+  const chv = { skills: ownedSkills(ch), slots: ch.sl };
+  const base = recPts(rec, rec.charm), np = recPts(rec, chv); if (!base || !np) return [];
+  const so = recSlotsOK(rec, ch.sl); if (!so || !so.ok) return [];
+  const ev0 = evaluateAllSkills(base), ev1 = evaluateAllSkills(np);
+  if (ev1.negative.some(x => !ev0.negative.includes(x))) return [];
+  const extra = [];
+  for (const sys in SKILL_RULES) {
+    const a = lvlOf(sys, base[sys] || 0), b = lvlOf(sys, np[sys] || 0);
+    if (a && (!b || b.th < a.th)) return [];
+    if (b && (!a || b.th > a.th)) extra.push(b.label);
+  }
+  return extra;
+}
+function swapSuggestions(rec) {
+  const base = recPts(rec, rec.charm); if (!base) return [];
+  const out = [];
+  OWNED.forEach(ch => { if (rec.charm && JSON.stringify(ownedSkills(ch)) === JSON.stringify(rec.charm.skills) && ch.sl === (rec.charm.slots || 0)) return;
+    const ex = swapGain(rec, ch); if (ex.length) out.push({ ch, ex }); });
+  out.sort((a, b) => b.ex.length - a.ex.length);
+  return out;
+}
 const svOpen = new Set();
 function renderSaved() {
   const box = document.getElementById("savedPanel");
@@ -2457,6 +2503,7 @@ function renderSaved() {
     const isOpen = svOpen.has(rec.id);
     card.innerHTML = `
       <div class="sv-sum" role="button" tabindex="0"><span class="sv-arw">${isOpen ? "▼" : "▶"}</span><span class="badge">${dts}</span><span class="sv-prog"></span><span class="sv-sk">${(rec.active || []).map(s => `<span class="badge badge-skill">${s}</span>`).join("")}</span></div>
+      <div class="sv-swap" style="display:none"></div>
       <div class="sv-body"${isOpen ? "" : ' style="display:none"'}>
       <div class="result-header">
         <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; flex:1;">
@@ -2482,6 +2529,20 @@ function renderSaved() {
         <div><button class="copy-btn cp">構成をコピー</button> <button class="copy-btn rs">この条件で再検索</button> <button class="copy-btn del-btn dl">削除</button></div>
       </div>
       </div>`;
+    { const sg = swapSuggestions(rec), sw = card.querySelector(".sv-swap");
+      if (sg.length) {
+        const btn = document.createElement("button"); btn.className = "btn btn-secondary sv-swbtn"; btn.textContent = "お守りを変えるとスキル追加できる（" + sg.length + "件）";
+        sw.style.display = ""; sw.appendChild(btn);
+        const pan = document.createElement("div"); pan.className = "sv-swpan"; pan.style.display = "none"; sw.appendChild(pan);
+        pan.innerHTML = sg.map((g, k) => `<div class="sv-swrow"><div><strong>${ownedText(g.ch)}</strong>${godOf(g.ch) ? ' <span class="god-badge">神おま</span>' : ""}</div><div>${g.ex.map(x => `<span class="badge badge-skill">＋${x}</span>`).join("")}</div><button class="copy-btn" data-k="${k}">この構成のお守りをこれに変更</button></div>`).join("");
+        btn.onclick = () => { pan.style.display = pan.style.display === "none" ? "" : "none"; };
+        pan.querySelectorAll("[data-k]").forEach(b2 => b2.onclick = () => {
+          const g = sg[+b2.dataset.k], all = loadSaved(), t = all.find(x => x.id === rec.id); if (!t) return;
+          const chv = { skills: ownedSkills(g.ch), slots: g.ch.sl }, np = recPts(t, chv), ev = evaluateAllSkills(np), so = recSlotsOK(t, g.ch.sl);
+          t.charm = chv; t.active = ev.active; t.neg = ev.negative; t.totalSlots = so.cap;
+          t.freeSlots = t.totalSlots - so.used; storeSaved(all); renderSaved();
+        });
+      } }
     const sum = card.querySelector(".sv-sum"), body = card.querySelector(".sv-body");
     const tgl = () => { const o = body.style.display === "none"; body.style.display = o ? "" : "none"; sum.querySelector(".sv-arw").textContent = o ? "▼" : "▶"; if (o) svOpen.add(rec.id); else svOpen.delete(rec.id); };
     sum.onclick = tgl; sum.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tgl(); } };
