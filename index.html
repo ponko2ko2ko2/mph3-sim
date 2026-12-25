@@ -1973,36 +1973,59 @@ function charmRealCheck() {
 // ===== このお守りで追加できるスキル =====
 
 // ===== お守り表（実データの一覧） =====
-const CT = { q: "", ty: "", sl: "", sk: "", minp: 0, sort: "n", view: "list", limit: 100 };
+const CT = { q: "", ty: "", sl: "", sk: "", minp: 0, sk2: "", minp2: 0, sort: "n", view: "list", limit: 100 };
 function renderCharmTable() {
   const box = document.getElementById("charmTablePanel"); if (!box) return;
   const L = charmList();
   const sysList = CHARM_SYS.slice();
+  // 「存在する組み合わせだけ」を選べるようにする：他の条件で絞った上で、実際にあるスキル・ポイント・スロットだけを候補にする
+  const hasSk = (c, sk, mp) => (c.s1 === sk && c.p1 >= mp) || (c.s2 === sk && c.p2 >= mp);
+  const pass = (c, o) => (!o.ty || c.ty === o.ty) && (o.sl === "" || c.sl === +o.sl) && (!o.sk || hasSk(c, o.sk, o.minp)) && (!o.sk2 || hasSk(c, o.sk2, o.minp2));
+  const AV = { sl: new Set(), sk: new Set(), sk2: new Set(), p1: 0, p2: 0 };
+  if (CT.view === "list") {
+    const ptMax = (sk, c) => c.s1 === sk ? c.p1 : (c.s2 === sk ? c.p2 : 0);
+    for (const c of L) {
+      if (pass(c, Object.assign({}, CT, { sl: "" }))) AV.sl.add(c.sl);
+      if (pass(c, Object.assign({}, CT, { sk: "", minp: 0 }))) { AV.sk.add(c.s1); if (c.s2) AV.sk.add(c.s2); }
+      if (pass(c, Object.assign({}, CT, { sk2: "", minp2: 0 }))) { AV.sk2.add(c.s1); if (c.s2) AV.sk2.add(c.s2); }
+      if (CT.sk && pass(c, Object.assign({}, CT, { minp: 0 }))) AV.p1 = Math.max(AV.p1, ptMax(CT.sk, c));
+      if (CT.sk2 && pass(c, Object.assign({}, CT, { minp2: 0 }))) AV.p2 = Math.max(AV.p2, ptMax(CT.sk2, c));
+    }
+    if (CT.sl !== "" && !AV.sl.has(+CT.sl)) CT.sl = "";
+    if (CT.sk && !AV.sk.has(CT.sk)) { CT.sk = ""; CT.minp = 0; }
+    if (CT.sk2 && !AV.sk2.has(CT.sk2)) { CT.sk2 = ""; CT.minp2 = 0; }
+    if (CT.minp > AV.p1) CT.minp = 0;
+    if (CT.minp2 > AV.p2) CT.minp2 = 0;
+  }
+  const ptOpts = mx => '<option value="0">pt: 指定なし</option>' + Array.from({ length: Math.max(0, Math.min(mx, 10)) }, (_, i) => `<option value="${i + 1}">+${i + 1}以上</option>`).join("");
   let h = '<div class="panel"><h2>お守り表（実データ：古びた・光る）</h2>';
   h += '<div class="rc-tabs"><button class="rc-tab ' + (CT.view === "list" ? "active" : "") + '" data-v="list">一覧</button><button class="rc-tab ' + (CT.view === "sum" ? "active" : "") + '" data-v="sum">スキル別の上限表</button></div>';
   if (CT.view === "list") {
     h += '<div class="ct-filter"><select id="ctTy"><option value="">種類: すべて（出やすい方）</option><option value="古">古びた</option><option value="光">光る</option></select>'
-      + '<select id="ctSl"><option value="">スロット: すべて</option><option>0</option><option>1</option><option>2</option><option>3</option></select>'
+      + '<select id="ctSl"><option value="">スロット: すべて</option>' + [0, 1, 2, 3].filter(x => AV.sl.has(x)).map(x => `<option>${x}</option>`).join("") + '</select>'
       + '<input type="search" id="ctQ" placeholder="スキル名を入力で絞り込み（部分一致）" autocomplete="off" value="' + CT.q.replace(/"/g, "&quot;") + '">'
-      + '<select id="ctSk"><option value="">スキル: すべて' + (CT.q.trim() ? "（" + sysList.filter(x => qMatch(x + " " + CHARM_LABEL[x], CT.q)).length + "件ヒット）" : "") + '</option>' + sysList.filter(x => x === CT.sk || qMatch(x + " " + CHARM_LABEL[x], CT.q)).map(x => `<option value="${x}">${CHARM_LABEL[x]}</option>`).join("") + '</select>'
-      + '<select id="ctMin"><option value="0">pt: 指定なし</option>' + [1,2,3,4,5,6,7,8,9,10].map(x => `<option value="${x}">+${x}以上</option>`).join("") + '</select>'
+      + '<select id="ctSk"><option value="">スキル1: すべて' + (CT.q.trim() ? "（" + sysList.filter(x => qMatch(x + " " + CHARM_LABEL[x], CT.q)).length + "件ヒット）" : "") + '</option>' + sysList.filter(x => AV.sk.has(x) && (x === CT.sk || qMatch(x + " " + CHARM_LABEL[x], CT.q))).map(x => `<option value="${x}">${CHARM_LABEL[x]}</option>`).join("") + '</select>'
+      + '<select id="ctMin"><option value="0">スキル1 pt: 指定なし</option>' + ptOpts(AV.p1).replace('<option value="0">pt: 指定なし</option>', "") + '</select>'
+      + '<select id="ctSk2"><option value="">スキル2: すべて</option>' + sysList.filter(x => AV.sk2.has(x) && (x === CT.sk2 || qMatch(x + " " + CHARM_LABEL[x], CT.q))).map(x => `<option value="${x}">${CHARM_LABEL[x]}</option>`).join("") + '</select>'
+      + '<select id="ctMin2"><option value="0">スキル2 pt: 指定なし</option>' + ptOpts(AV.p2).replace('<option value="0">pt: 指定なし</option>', "") + '</select>'
       + '<select id="ctSort"><option value="n">出やすい順</option><option value="pt">ポイントが高い順</option><option value="name">スキル名順</option></select></div>';
     let f = L.filter(c => (!CT.ty || c.ty === CT.ty) && (CT.sl === "" || c.sl === +CT.sl) &&
-      (!CT.sk || ((c.s1 === CT.sk && c.p1 >= CT.minp) || (c.s2 === CT.sk && c.p2 >= CT.minp))));
+      (!CT.sk || ((c.s1 === CT.sk && c.p1 >= CT.minp) || (c.s2 === CT.sk && c.p2 >= CT.minp))) &&
+      (!CT.sk2 || ((c.s1 === CT.sk2 && c.p1 >= CT.minp2) || (c.s2 === CT.sk2 && c.p2 >= CT.minp2))));
     if (!CT.ty) f = bestTable(f); // 種類「すべて」のときは、同じ数値のお守りを出やすい方の表だけにする
     const ptOf = c => CT.sk ? (c.s1 === CT.sk ? c.p1 : c.p2) : c.p1;
     f.sort((a, b) => CT.sort === "pt" ? (ptOf(b) - ptOf(a) || b.n - a.n) : CT.sort === "name" ? (a.s1.localeCompare(b.s1, "ja") || b.p1 - a.p1 || b.n - a.n) : b.n - a.n);
     h += '<div class="cs-note">該当 ' + f.length + ' 通り。「出現する表」は、古びた／光るのうち出やすい方と、その中で一番出やすいテーブル番号（MHP3_お護り全データ.xlsx の出現シート。同数なら全部）です。</div>';
     h += '<div style="overflow-x:auto"><table class="ct-table"><tr><th>出現する表</th><th>スキル1</th><th>スキル2</th><th>スロ</th><th></th></tr>';
     f.slice(0, CT.limit).forEach((c, i) => {
-      h += `<tr><td>${c.ty === "古" ? "古びた" : "光る"}<br><b>${tblText(c)}</b>${c.alt ? '<br><small class="ct-alt">（' + (c.alt.ty === "古" ? "古びた" : "光る") + 'にも出る）</small>' : ""}</td><td>${c.s1} <b>${sgn(c.p1)}</b></td><td>${c.s2 ? c.s2 + " <b>" + sgn(c.p2) + "</b>" : "—"}</td><td>${c.sl}</td><td><button class="copy-btn" data-add="${i}">＋所持</button></td></tr>`;
+      h += `<tr><td>${c.ty === "古" ? "古びた" : "光る"}<br><b>${tblText(c)}</b>${c.alt ? '<br><small class="ct-alt">（' + (c.alt.ty === "古" ? "古びた" : "光る") + 'にも出る）</small>' : ""}</td><td>${c.s1} <b>${sgn(c.p1)}</b></td><td>${c.s2 ? c.s2 + " <b>" + sgn(c.p2) + "</b>" : "—"}</td><td>${c.sl}</td><td>${godOf(c) ? '<span class="god-badge" style="margin:0 0 4px" title="テーブル' + godOf(c).join("・") + 'にある神おま">神おま</span><br>' : ""}<button class="copy-btn" data-add="${i}">＋所持</button></td></tr>`;
     });
     h += '</table></div>';
     if (f.length > CT.limit) h += '<div style="margin-top:8px"><button class="btn btn-secondary" id="ctMore">もっと見る（+100）</button></div>';
     box.innerHTML = h + '</div>';
-    document.getElementById("ctTy").value = CT.ty; document.getElementById("ctSl").value = CT.sl; document.getElementById("ctSk").value = CT.sk;
+    document.getElementById("ctTy").value = CT.ty; document.getElementById("ctSl").value = CT.sl; document.getElementById("ctSk").value = CT.sk; document.getElementById("ctSk2").value = CT.sk2; document.getElementById("ctMin2").value = String(CT.minp2);
     document.getElementById("ctMin").value = String(CT.minp); document.getElementById("ctSort").value = CT.sort;
-    [["ctTy", "ty"], ["ctSl", "sl"], ["ctSk", "sk"], ["ctMin", "minp"], ["ctSort", "sort"]].forEach(([id, k]) => document.getElementById(id).onchange = e => { CT[k] = k === "minp" ? +e.target.value : e.target.value; CT.limit = 100; renderCharmTable(); });
+    [["ctTy", "ty"], ["ctSl", "sl"], ["ctSk", "sk"], ["ctMin", "minp"], ["ctSk2", "sk2"], ["ctMin2", "minp2"], ["ctSort", "sort"]].forEach(([id, k]) => document.getElementById(id).onchange = e => { CT[k] = (k === "minp" || k === "minp2") ? +e.target.value : e.target.value; CT.limit = 100; renderCharmTable(); });
     const cq = document.getElementById("ctQ");
     cq.oninput = e => { CT.q = e.target.value; const pos = e.target.selectionStart; renderCharmTable(); const n = document.getElementById("ctQ"); n.focus(); n.setSelectionRange(pos, pos); };
     const mo = document.getElementById("ctMore"); if (mo) mo.onclick = () => { CT.limit += 100; renderCharmTable(); };
