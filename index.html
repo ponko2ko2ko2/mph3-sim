@@ -1479,9 +1479,7 @@ function runExtraSearch() {
   // お守り：登録されていれば、そのうち「他のお守りに上位互換されていないもの」だけを調べる（結果は同じで、検索回数が減る）
   let charms = OWNED.length ? OWNED.map(c => ({ skills: ownedSkills(c), slots: c.sl })) : [null];
   if (OWNED.length) {
-    const dominated = (x, y) => y !== x && y.slots >= x.slots && Object.keys(x.skills).every(k => (y.skills[k] || 0) >= x.skills[k]) &&
-      (y.slots > x.slots || Object.keys(y.skills).some(k => (y.skills[k] || 0) > (x.skills[k] || 0)) || charms.indexOf(y) < charms.indexOf(x));
-    charms = charms.filter(x => !charms.some(y => dominated(x, y)));
+    charms = nonDominated(charms);
   }
   let dom = null;
   if (OWNED.length) { dom = { skills: {}, slots: 0 }; charms.forEach(c => { for (const k in c.skills) dom.skills[k] = Math.max(dom.skills[k] || 0, c.skills[k]); dom.slots = Math.max(dom.slots, c.slots); }); }
@@ -2097,24 +2095,52 @@ function smartSearch() {
   if (OWNED.length) { runOwnedSearch(); return; }
   runSearch();
 }
-function runOwnedSearch() {
+// お守りyが、xと同じかそれ以上（全スキルのポイントとスロットで）なら true。マイナススキルも含めて比べる
+function charmAtLeast(y, x) {
+  if ((y.slots || 0) < (x.slots || 0)) return false;
+  for (const k in x.skills) if ((y.skills[k] || 0) < x.skills[k]) return false;
+  for (const k in y.skills) if (y.skills[k] < 0 && (x.skills[k] || 0) > y.skills[k]) return false;
+  return true;
+}
+// 上位互換のお守りがほかにあるものを除く（同じ内容のときは先に登録した方を残す）
+function nonDominated(list) {
+  return list.filter((x, ix) => !list.some((y, iy) => iy !== ix && charmAtLeast(y, x) && (!charmAtLeast(x, y) || iy < ix)));
+}
+let OWN_RUN = 0;
+async function runOwnedSearch() {
   const st = document.getElementById("statusText");
   if (selectedSkills.length === 0) { st.textContent = "発動させたいスキルを1つ以上選択してください。"; return; }
   if (!OWNED.length) { st.textContent = "「お守り」パネルで、持っているお守りを追加してください。"; document.getElementById("charmPanel").open = true; return; }
+  const myRun = ++OWN_RUN; EXTRA_RUN++;
   const t0 = performance.now(), targets = selectedSkills.map(s => ({ sys: s.sys, req: s.req })), params = getSearchParams();
   const all = [], notes = [];
   let timed = false;
-  OWNED.forEach(c => {
-    const r = solveBuilds(targets, Object.assign({}, params, { charm: { skills: ownedSkills(c), slots: c.sl } }), 30);
+  const items = OWNED.map(c => ({ c, ch: { skills: ownedSkills(c), slots: c.sl } }));
+  const strength = ch => Object.values(ch.skills).reduce((t, v) => t + Math.max(v, 0), 0) + (ch.slots || 0) * 2;
+  const keep = nonDominated(items.map(x => x.ch)).map(ch => items.find(x => x.ch === ch)).sort((a, b) => strength(b.ch) - strength(a.ch));
+  let lastShow = performance.now(), shown = 0;
+  const skipped = items.length - keep.length;
+  document.getElementById("extraPanel").style.display = "none";
+  for (let i = 0; i < keep.length; i++) {
+    st.textContent = "検索中… " + i + " / " + keep.length + "（お守り " + keep.length + "件を順に調べています）";
+    await new Promise(r => setTimeout(r, 0));
+    if (myRun !== OWN_RUN) return;
+    const r = solveBuilds(targets, Object.assign({}, params, { charm: keep[i].ch }), 30);
     if (r.timedOut) timed = true;
-    notes.push(ownedText(c) + "：" + (r.length ? r.length + "件" : "なし"));
+    notes.push(ownedText(keep[i].c) + "：" + (r.length ? r.length + "件" : "なし"));
     for (const x of r) all.push(x);
-  });
+    // 途中でも、時間がかかっているときは今までの結果を先に表示する（最後に全件で更新）
+    if (i < keep.length - 1 && all.length && performance.now() - lastShow > (shown ? 4000 : 1200)) {
+      lastShow = performance.now(); shown++;
+      const part = all.slice(); part.total = part.length; lastResults = part; renderResults(part);
+      st.textContent = "途中結果を表示中… お守り " + (i + 1) + " / " + keep.length + " 件を検索済み（続けて調べています）";
+    }
+  }
   all.total = all.length; lastResults = all;
   const usable = notes.filter(n => !n.endsWith("なし")).length;
-  st.textContent = "持っているお守りで検索（" + (performance.now() - t0).toFixed(0) + " ms）— 登録" + OWNED.length + "件のうち、発動できるお守り " + usable + "件／構成 " + all.length + "件" + (timed ? " ※時間切れの分があります" : "");
+  st.textContent = "持っているお守りで検索（" + (performance.now() - t0).toFixed(0) + " ms）— 登録" + OWNED.length + "件のうち、発動できるお守り " + usable + "件／構成 " + all.length + "件" + (skipped ? "（上位互換のお守りがある" + skipped + "件は省略）" : "") + (timed ? " ※時間切れの分があります" : "");
   renderResults(all);
-  if (all.length) runExtraSearch(); else { EXTRA_RUN++; document.getElementById("extraPanel").style.display = "none"; }
+  if (all.length) setTimeout(() => { if (myRun === OWN_RUN) runExtraSearch(); }, 0); else { EXTRA_RUN++; document.getElementById("extraPanel").style.display = "none"; }
 }
 function initMatPanel() {
   document.getElementById("subTitle").textContent = `防具${ARMORS.length}件・装飾品${DECOS.length}種内蔵 ／ オフライン高速探索`;
@@ -2301,6 +2327,13 @@ function swapSuggestions(rec) {
   return out;
 }
 const svOpen = new Set();
+let svDoneOpen = false;
+// 防具も装飾品も、すべて作成済みの構成
+function isDoneRec(r) {
+  const dn = r.done || { a: {}, d: {} };
+  if (!r.armors.every(x => dn.a && dn.a[x.part])) return false;
+  return Object.entries(r.decos || {}).every(([k, n]) => ((dn.d && dn.d[k]) || 0) >= n);
+}
 function renderSaved() {
   const box = document.getElementById("savedPanel");
   let list = loadSaved();
@@ -2386,8 +2419,20 @@ function renderSaved() {
     wrap.innerHTML = '<div class="panel" style="color:#6b7280; font-size:0.88rem;">保存した構成はまだありません。検索結果の「★ 保存」を押すとここに残ります。</div>';
     return;
   }
-  const view = svView();
+  cardsEls.length = 0;
+  let view = svView();
   if (!view.length) { wrap.innerHTML = '<div class="panel" style="color:#6b7280; font-size:0.88rem;">該当する構成がありません。</div>'; return; }
+  view = view.filter(r => !isDoneRec(r)).concat(view.filter(isDoneRec));
+  const nDone = view.filter(isDoneRec).length;
+  let doneBody = null, doneBox = null;
+  if (nDone) {
+    const box = document.createElement("div"); box.className = "panel sv-donebox";
+    const hd = document.createElement("div"); hd.className = "sv-sum"; hd.setAttribute("role", "button");
+    const body = document.createElement("div"); body.style.display = svDoneOpen ? "" : "none";
+    const setHd = () => { hd.innerHTML = '<span class="sv-arw">' + (svDoneOpen ? "▼" : "▶") + '</span><strong>作成済み（' + nDone + '件）</strong><span style="color:#6b7280;font-size:.8rem">すべて作成済みの構成</span>'; };
+    setHd(); hd.onclick = () => { svDoneOpen = !svDoneOpen; body.style.display = svDoneOpen ? "" : "none"; setHd(); };
+    box.appendChild(hd); box.appendChild(body); doneBody = body; doneBox = box;
+  }
   view.forEach((rec, idx) => {
     const card = document.createElement("div");
     card.className = "result-card";
@@ -2465,6 +2510,7 @@ function renderSaved() {
     };
     const refreshRemain = () => {
       const cur = loadSaved().find(x => x.id === rec.id) || rec;
+      if (card._done !== undefined && isDoneRec(cur) !== card._done) { card._done = isDoneRec(cur); setTimeout(drawList, 0); }
       const ri = remainInfo(cur);
       card.querySelector(".remain-prog").textContent = `（残り ${ri.left} / ${ri.all} 個）`;
       { const dn = cur.done || { a: {}, d: {} };
@@ -2516,7 +2562,9 @@ function renderSaved() {
       if (ev.target.checked) { if (svCmp.size >= 3) { ev.target.checked = false; return; } svCmp.add(rec.id); } else svCmp.delete(rec.id);
       renderCompare();
     };
-    wrap.appendChild(card); cardsEls.push(card);
+    card._done = isDoneRec(rec);
+    if (card._done) { if (!doneBox.parentNode) wrap.appendChild(doneBox); doneBody.appendChild(card); } else wrap.appendChild(card);
+    cardsEls.push(card);
   });
   };
   const refreshAll = () => cardsEls.forEach(c => c._refresh && c._refresh());
