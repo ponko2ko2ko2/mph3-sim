@@ -688,7 +688,7 @@
   .dx-k { background:#2b1d10; color:#f0dca4; } .dx-u { background:#a8261c; color:#fff; }
   .dx-p { background:#6b5a2a; color:#fff3c4; }
   .dx-f { background:#4a0f0b; color:#ffd36a; border:1px solid #e2b44f; } .dx-x { background:#5d3a8a; color:#fff; }
-  body[data-view="dex"] #leftCol { display:none; }
+  body[data-view="dex"] #leftCol, body[data-view="rand"] #leftCol { display:none; }
   .dx-qw { font-weight:400; font-size:.76rem; margin-top:3px; padding:2px 6px; background:#f1e3bf; border-radius:4px; line-height:1.6; }
   .dx-qw b { font-weight:800; color:#3b2610; }
   .dx-w1 { font-weight:800; color:#7a1210; background:#e9a98f; border-radius:3px; padding:0 5px; }
@@ -705,6 +705,10 @@
 .sv-prog{display:flex;gap:4px}.sv-pill{background:#f3f4f6;color:#4b5563}.sv-pill.ok{background:#dcfce7;color:#166534;font-weight:700}.sv-pill.none{opacity:.6}
 .god-badge{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:999px;font-size:.78rem;font-weight:800;letter-spacing:.08em;color:#5b3a00;background:linear-gradient(135deg,#fff3b0,#ffd54a 50%,#ffb300);box-shadow:0 0 6px 1px rgba(255,193,7,.75);border:1px solid #e0a000;text-shadow:0 0 2px #fff8}
 .sv-swap{padding:0 10px 8px}.sv-swbtn{background:#fff7d6!important;border-color:#e0a000!important;color:#5b3a00!important;font-weight:700}.sv-swpan{margin-top:6px}.sv-swrow{border-top:1px dashed #e5d9b0;padding:6px 0;display:flex;flex-direction:column;gap:4px}
+.dx-ck{display:flex;align-items:center;padding:0 6px 0 0}.dx-ck input{width:20px;height:20px}.dx-done .dx-qn{opacity:.5;text-decoration:line-through}.dx-cnt{margin-left:auto;font-size:.78rem;color:#6b7280}.dx-cnt-ok{color:#166534;font-weight:700}.dx-bulk{display:flex;gap:6px;margin:4px 0}.dx-unl summary{display:flex;gap:6px;align-items:center}
+.rd-opts{display:flex;flex-wrap:wrap;gap:6px 12px;margin:4px 0}.rd-tg{display:inline-flex;align-items:center;gap:4px;font-size:.88rem;font-weight:600}.rd-tg input[type=checkbox]{width:18px;height:18px}
+.rd-quest{margin-top:8px;padding:10px;border:2px solid #b4881f;border-radius:8px;background:#fff8e0}.rd-qh{font-size:.78rem;color:#6b5a2a}.rd-qn{font-size:1.2rem;font-weight:800;margin:2px 0}.rd-clr{display:flex;align-items:center;gap:6px;margin-top:8px;font-weight:700}.rd-clr input{width:22px;height:22px}
+.rd-pl{display:flex;gap:8px;padding:8px 0;border-top:1px dashed #d9c58a}.rd-pn{flex:0 0 34px;height:34px;border-radius:50%;background:#2b1d10;color:#f0dca4;font-weight:800;display:flex;align-items:center;justify-content:center}.rd-pb{flex:1;min-width:0}.rd-name{width:100%;box-sizing:border-box;font-size:1rem;padding:5px 8px}.rd-pr{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}.rd-w{background:#a8261c;color:#fff;font-weight:800;border-radius:4px;padding:2px 10px}.rd-a{background:#6b5a2a;color:#fff3c4;font-weight:700;border-radius:4px;padding:2px 10px}.rd-ps{font-size:.8rem}.rd-ps select{font-size:.85rem}
 </style>
 
 </head>
@@ -853,6 +857,7 @@
       <button class="main-tab" data-tab="saved">保存済み <span id="savedCount">0</span></button>
       <button class="main-tab" data-tab="charmtab">お守り表</button>
       <button class="main-tab" data-tab="dex">弱点・キークエ</button>
+      <button class="main-tab" data-tab="rand">ランダム</button>
     </div>
     <div id="searchTab">
     <div class="status-bar">
@@ -878,6 +883,7 @@
     <div id="savedPanel" style="display:none;"></div>
     <div id="charmTablePanel" style="display:none;"></div>
     <div id="dexPanel" style="display:none;"></div>
+    <div id="randPanel" style="display:none;"></div>
   </div>
 </div>
 
@@ -888,6 +894,7 @@
   <button data-view="saved">保存<span class="dot" id="navSavedCount"></span></button>
   <button data-view="charmtab">お守表</button>
   <button data-view="dex">弱点<br>キー</button>
+  <button data-view="rand">ラン<br>ダム</button>
 </nav>
 <script>
 var _mem = {}, storageBlocked = false;
@@ -2270,7 +2277,9 @@ function armorSkStr(a) {
 }
 function findArmor(x) { return ARMORS.find(a => a.part === x.part && a.name === x.name); }
 function showTab(t) {
-  setView(t === "saved" ? "saved" : t === "charmtab" ? "charmtab" : t === "dex" ? "dex" : "result", true);
+  setView(t === "saved" ? "saved" : t === "charmtab" ? "charmtab" : t === "dex" ? "dex" : t === "rand" ? "rand" : "result", true);
+  document.getElementById("randPanel").style.display = t === "rand" ? "" : "none";
+  if (t === "rand") renderRand();
   document.getElementById("dexPanel").style.display = t === "dex" ? "" : "none";
   if (t === "dex") renderDex();
   document.getElementById("charmTablePanel").style.display = t === "charmtab" ? "" : "none";
@@ -2628,7 +2637,7 @@ function setView(v, fromTab) {
   document.body.dataset.view = v;
   document.querySelectorAll("#bottomNav button[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === v));
   if (!fromTab) {
-    if (v === "saved") showTab("saved"); else if (v === "result") showTab("search"); else if (v === "charmtab") showTab("charmtab"); else if (v === "dex") showTab("dex");
+    if (v === "saved") showTab("saved"); else if (v === "result") showTab("search"); else if (v === "charmtab") showTab("charmtab"); else if (v === "dex") showTab("dex"); else if (v === "rand") showTab("rand");
   }
   if (isNarrow()) window.scrollTo(0, 0);
 }
@@ -2809,6 +2818,107 @@ function questWeakHtml(q) {
     return '<div class="dx-qw"><b>' + b + (st ? "（" + st + "）" : "") + '</b> <span class="dx-w1">◎' + pick(1) + '</span> <span class="dx-w2">○' + pick(2) + '</span>' + (w[3] === 9 ? ' <span class="dx-b dx-b9">⚠</span>' : "") + '</div>';
   }).join("")).join("");
 }
+// ===== クエストのクリア済みチェック（キークエ・解禁クエの同名クエストは連動） =====
+let QD = null;
+function qdLoad() { if (QD) return QD; try { QD = new Set(JSON.parse(lsGet("mhp3_qdone") || "[]")); } catch (e) { QD = new Set(); } return QD; }
+function qdSave() { try { lsSet("mhp3_qdone", JSON.stringify([...qdLoad()])); } catch (e) {} }
+function qdProg(body) {
+  const d = qdLoad();
+  body.querySelectorAll("[data-n]").forEach(el => {
+    const ns = el.dataset.n.split("\t"), n = ns.filter(x => d.has(x)).length, c = el.querySelector(".dx-cnt");
+    if (c) { c.textContent = (n === ns.length ? "✓ " : "") + n + "/" + ns.length + "クリア"; c.classList.toggle("dx-cnt-ok", n === ns.length); }
+  });
+}
+
+// ===== ランダム決め（クエスト・武器種・プレイヤー） =====
+const RAND_WEAPONS = ["大剣", "太刀", "片手剣", "双剣", "ハンマー", "狩猟笛", "ランス", "ガンランス", "ライトボウガン", "ヘビィボウガン", "弓"];
+const RAND_GUN = ["ライトボウガン", "ヘビィボウガン", "弓"];
+const RS = (() => {
+  let o = {}; try { o = JSON.parse(lsGet("mhp3_rand") || "{}") || {}; } catch (e) {}
+  return Object.assign({ qOn: true, secs: ["村", "集会浴場 下位", "集会浴場 上位"], unclr: true, unlk: false, pOn: true, n: 4, names: ["", "", "", ""], wOn: true, noDup: true, wExcl: [], aOn: true, prog: [null, null, null, null], wres: [], quest: null }, o);
+})();
+function randSave() { try { lsSet("mhp3_rand", JSON.stringify(RS)); } catch (e) {} }
+function randPool() {
+  const out = [];
+  Object.keys(KEYQ).forEach(sec => { if (!RS.secs.includes(sec)) return; KEYQ[sec].forEach(pg => pg.q.forEach(q => { if (q[1] === "x" && !RS.unlk) return; out.push({ sec, pg: pg.t, q }); })); });
+  return RS.unclr ? out.filter(x => !qdLoad().has(x.q[0])) : out;
+}
+function randMaxArmor(i) {
+  const g = getLim(), p = RS.prog[i] || g, w = RS.wres[i];
+  const job = !RS.wOn || !w ? null : (RAND_GUN.includes(w) ? "ガ" : "剣");
+  let best = null;
+  ARMORS.forEach(a => { if (!hvOk(a.hv, p)) return; if (job && !(a.job === "剣/ガ" || a.job === job)) return; if (!best || a.rarity > best.rarity) best = a; });
+  return best ? { r: best.rarity, ex: ARMORS.filter(a => a.rarity === best.rarity && hvOk(a.hv, p) && (!job || a.job === "剣/ガ" || a.job === job)).slice(0, 3).map(a => a.name) } : null;
+}
+function randDrawWeapons() {
+  const pool = RAND_WEAPONS.filter(w => !RS.wExcl.includes(w)); if (!pool.length) return;
+  const res = [], left = pool.slice();
+  for (let i = 0; i < RS.n; i++) {
+    if (RS.noDup && left.length) { const k = Math.floor(Math.random() * left.length); res.push(left.splice(k, 1)[0]); }
+    else res.push(pool[Math.floor(Math.random() * pool.length)]);
+  }
+  RS.wres = res;
+}
+function randDrawQuest() {
+  const p = randPool(); if (!p.length) { RS.quest = { none: true }; return; }
+  const x = p[Math.floor(Math.random() * p.length)]; RS.quest = { name: x.q[0], sec: x.sec, pg: x.pg };
+}
+function renderRand() {
+  const box = document.getElementById("randPanel"), g = getLim();
+  const tg = (id, on, label) => '<label class="rd-tg"><input type="checkbox" id="' + id + '"' + (on ? " checked" : "") + '> ' + label + '</label>';
+  let h = '<div class="panel"><h2>ランダム決め</h2><div style="color:#6b7280;font-size:.8rem;margin-bottom:6px">クエスト・武器種・防具ランクは、それぞれ個別にオン/オフできます。</div>' +
+    '<button class="btn btn-primary" id="rdAll" style="width:100%;margin-bottom:8px">🎲 まとめて決める</button></div>';
+  // クエスト
+  h += '<div class="panel"><h2>' + tg("rdQOn", RS.qOn, "クエストを決める") + '</h2>';
+  if (RS.qOn) {
+    h += '<div class="rd-opts">' + ["村", "集会浴場 下位", "集会浴場 上位"].map((s, i) => tg("rdSec" + i, RS.secs.includes(s), s)).join("") + tg("rdUnlk", RS.unlk, "解禁クエストも含める") + tg("rdUnclr", RS.unclr, "クリア済みは除く") + '</div>';
+    const pool = randPool();
+    h += '<div style="font-size:.78rem;color:#6b7280;margin:4px 0">候補 ' + pool.length + ' 件</div><button class="btn btn-secondary" id="rdQ" style="width:100%">🎲 クエストを決める</button>';
+    const q = RS.quest;
+    if (q && q.none) h += '<div class="notice" style="margin-top:8px">候補のクエストがありません。条件を変えてください。</div>';
+    else if (q) {
+      let qq = null; Object.keys(KEYQ).some(sec => KEYQ[sec].some(pg => pg.q.some(x => { if (x[0] === q.name) { qq = x; return true; } })));
+      const done = qdLoad().has(q.name);
+      h += '<div class="rd-quest' + (done ? " dx-done" : "") + '"><div class="rd-qh">' + q.sec + ' ／ ' + q.pg + '</div><div class="rd-qn">' + q.name + '</div>' +
+        (qq && qq[2] ? '<div class="dx-qs">' + qq[2] + '</div>' : "") + (qq && qq[3] ? '<div class="dx-qc">出現：' + qq[3] + '</div>' : "") + (qq ? questWeakHtml(qq) : "") +
+        '<label class="rd-clr"><input type="checkbox" id="rdClr"' + (done ? " checked" : "") + '> クリア済み</label></div>';
+    }
+  }
+  h += '</div>';
+  // プレイヤー
+  h += '<div class="panel"><h2>' + tg("rdPOn", RS.pOn, "プレイヤー") + '</h2>';
+  if (RS.pOn) {
+    h += '<div class="rd-opts"><label class="rd-tg">人数 <select id="rdN">' + [1, 2, 3, 4].map(n => '<option' + (RS.n === n ? " selected" : "") + '>' + n + '</option>').join("") + '</select></label>' +
+      tg("rdWOn", RS.wOn, "武器種をランダムにする") + (RS.wOn ? tg("rdDup", RS.noDup, "武器の重複なし") : "") + tg("rdAOn", RS.aOn, "使用可能な最大防具ランクを表示") + '</div>';
+    if (RS.wOn) h += '<details class="rd-wx"><summary>使う武器種（' + (RAND_WEAPONS.length - RS.wExcl.length) + '/' + RAND_WEAPONS.length + '）</summary><div class="rd-opts">' + RAND_WEAPONS.map((w, i) => tg("rdW" + i, !RS.wExcl.includes(w), w)).join("") + '</div></details>';
+    if (RS.wOn) h += '<button class="btn btn-secondary" id="rdW" style="width:100%;margin:6px 0">🎲 武器種を決める</button>';
+    for (let i = 0; i < RS.n; i++) {
+      const w = RS.wOn ? RS.wres[i] : null, pr = RS.prog[i] || g, m = RS.aOn ? randMaxArmor(i) : null;
+      h += '<div class="rd-pl"><div class="rd-pn">P' + (i + 1) + '</div><div class="rd-pb"><input class="rd-name" data-i="' + i + '" placeholder="プレイヤー名" value="' + (RS.names[i] || "").replace(/"/g, "&quot;") + '">' +
+        '<div class="rd-pr">' + (RS.wOn ? '<span class="rd-w">' + (w || "未決定") + '</span>' : "") +
+        (RS.aOn ? '<span class="rd-a">' + (m ? "防具 最大レア" + m.r : "防具なし") + '</span>' : "") + '</div>' +
+        (RS.aOn ? '<div class="rd-ps">HR <select data-pi="' + i + '" data-k="hr">' + [0, 1, 2, 3, 4, 5, 6].map(x => '<option value="' + x + '"' + (pr.hr === x ? " selected" : "") + '>' + x + '</option>').join("") + '</select> 村★ <select data-pi="' + i + '" data-k="v">' + [0, 1, 2, 3, 4, 5, 6].map(x => '<option value="' + x + '"' + (pr.v === x ? " selected" : "") + '>' + x + '</option>').join("") + '</select>' + (m && m.ex.length ? '<div class="dx-qs">例：' + m.ex.join("、") + '</div>' : "") + '</div>' : "") + '</div></div>';
+    }
+  }
+  h += '</div>';
+  box.innerHTML = h;
+  const re = () => { randSave(); renderRand(); };
+  const $ = id => document.getElementById(id);
+  const on = (id, fn) => { const e = $(id); if (e) e.onchange = fn; };
+  on("rdQOn", e => { RS.qOn = e.target.checked; re(); });
+  ["村", "集会浴場 下位", "集会浴場 上位"].forEach((s, i) => on("rdSec" + i, e => { RS.secs = RS.secs.filter(x => x !== s); if (e.target.checked) RS.secs.push(s); re(); }));
+  on("rdUnlk", e => { RS.unlk = e.target.checked; re(); }); on("rdUnclr", e => { RS.unclr = e.target.checked; re(); });
+  if ($("rdQ")) $("rdQ").onclick = () => { randDrawQuest(); re(); };
+  on("rdClr", e => { if (RS.quest && RS.quest.name) { if (e.target.checked) qdLoad().add(RS.quest.name); else qdLoad().delete(RS.quest.name); qdSave(); re(); } });
+  on("rdPOn", e => { RS.pOn = e.target.checked; re(); });
+  on("rdN", e => { RS.n = +e.target.value; RS.wres = []; re(); });
+  on("rdWOn", e => { RS.wOn = e.target.checked; re(); }); on("rdDup", e => { RS.noDup = e.target.checked; re(); }); on("rdAOn", e => { RS.aOn = e.target.checked; re(); });
+  RAND_WEAPONS.forEach((w, i) => on("rdW" + i, e => { RS.wExcl = RS.wExcl.filter(x => x !== w); if (!e.target.checked) RS.wExcl.push(w); randSave(); renderRand(); const d = document.querySelector(".rd-wx"); if (d) d.open = true; }));
+  if ($("rdW")) $("rdW").onclick = () => { randDrawWeapons(); re(); };
+  $("rdAll").onclick = () => { if (RS.qOn) randDrawQuest(); if (RS.pOn && RS.wOn) randDrawWeapons(); re(); };
+  box.querySelectorAll(".rd-name").forEach(e => e.oninput = () => { RS.names[+e.dataset.i] = e.value; randSave(); });
+  box.querySelectorAll("select[data-pi]").forEach(e => e.onchange = () => { const i = +e.dataset.pi; RS.prog[i] = Object.assign({}, RS.prog[i] || getLim()); RS.prog[i][e.dataset.k] = +e.value; re(); });
+}
 function renderKey(unl) {
   const body = document.getElementById("dexBody");
   const KT = { k: ["キー", "dx-k"], u: ["緊急", "dx-u"], f: ["最終緊急", "dx-f"], x: ["解放", "dx-x"], p: ["出現条件", "dx-p"], e: ["どちらか", "dx-p"] };
@@ -2822,17 +2932,17 @@ function renderKey(unl) {
     h += '<h3 class="dx-sec">' + sec + '</h3>';
     secQ.forEach(pg => {
       const id = (unl ? "解禁" : "") + sec + pg.t, op = DEX.open[id] === true;
-      h += '<div class="dx-pg"><button class="dx-pgh" data-id="' + id + '">' + (op ? "▼ " : "▶ ") + pg.t + '<span>' + pg.q.length + '件</span></button>';
+      h += '<div class="dx-pg"><button class="dx-pgh" data-id="' + id + '" data-n="' + pg.q.map(q => q[0]).join("\t") + '">' + (op ? "▼ " : "▶ ") + pg.t + '<span class="dx-cnt"></span></button>';
       if (op) {
-        h += '<ul class="dx-ql">' + pg.q.map(q => '<li><span class="dx-t ' + KT[q[1]][1] + '">' + KT[q[1]][0] + '</span><div class="dx-qn">' + q[0] +
+        h += '<div class="dx-bulk"><button class="copy-btn" data-bulk="1" data-n="' + pg.q.map(q => q[0]).join("\t") + '">全部クリア済みにする</button><button class="copy-btn" data-bulk="0" data-n="' + pg.q.map(q => q[0]).join("\t") + '">全部外す</button></div><ul class="dx-ql">' + pg.q.map(q => '<li' + (qdLoad().has(q[0]) ? ' class="dx-done"' : "") + '><label class="dx-ck"><input type="checkbox" data-q="' + q[0] + '"' + (qdLoad().has(q[0]) ? " checked" : "") + '></label><span class="dx-t ' + KT[q[1]][1] + '">' + KT[q[1]][0] + '</span><div class="dx-qn">' + q[0] +
           (q[2] ? '<div class="dx-qs">' + q[2] + '</div>' : "") + (q[3] ? '<div class="dx-qc">出現：' + q[3] + '</div>' : "") + questWeakHtml(q) +
           '</div>' + dexSiteBadge(q[4]) + '</li>').join("") + '</ul>';
         if (unl) pg.q.forEach(q => {
           const kind = /アカムトルム|ウカムルバス/.test(q[0] + q[2]) ? "single" : /アルバトリオン/.test(q[2]) ? "double" : "";
           if (!kind) return;
           const L = UNLK[kind];
-          h += '<details class="dx-unl"><summary>' + q[0] + 'に必要なクエスト（' + L.length + '件＋アマツ）</summary><div class="dx-unlb"><div class="dx-qs">①「舞うは嵐、奏でるは災禍の調べ」（アマツマガツチ）をクリア<br>② 集会浴場・上位の' + (kind === "single" ? "単体狩猟（1頭）" : "2頭同時狩猟") + 'クエスト全て</div><ul class="dx-ql">' +
-            L.map(e => '<li><span class="dx-t dx-k">★' + e[2] + '</span><div class="dx-qn">' + e[0] + '<div class="dx-qs">' + e[1] + '</div></div></li>').join("") + '</ul></div></details>';
+          h += '<details class="dx-unl"><summary data-n="' + L.map(e => e[0]).join("\t") + '">' + q[0] + 'に必要なクエスト（' + L.length + '件＋アマツ）<span class="dx-cnt"></span></summary><div class="dx-unlb"><div class="dx-qs">①「舞うは嵐、奏でるは災禍の調べ」（アマツマガツチ）をクリア<br>② 集会浴場・上位の' + (kind === "single" ? "単体狩猟（1頭）" : "2頭同時狩猟") + 'クエスト全て</div><ul class="dx-ql">' +
+            L.map(e => '<li' + (qdLoad().has(e[0]) ? ' class="dx-done"' : "") + '><label class="dx-ck"><input type="checkbox" data-q="' + e[0] + '"' + (qdLoad().has(e[0]) ? " checked" : "") + '></label><span class="dx-t dx-k">★' + e[2] + '</span><div class="dx-qn">' + e[0] + '<div class="dx-qs">' + e[1] + '</div></div></li>').join("") + '</ul></div></details>';
         });
       }
       h += '</div>';
@@ -2844,6 +2954,10 @@ function renderKey(unl) {
     '「出現条件（△）」は2サイト（Book1・hayana）、「解放」クエストと村「終焉を喰らう者」は一部1〜2サイトです。' +
     '名称の表記ゆれ（氷の楔／契、脅威／驚異）は、Book1の表記を採用しました。</div>';
   body.innerHTML = h;
+  const setQ = (name, on) => { if (on) qdLoad().add(name); else qdLoad().delete(name); body.querySelectorAll('input[data-q]').forEach(i => { if (i.dataset.q === name) { i.checked = on; i.closest("li").classList.toggle("dx-done", on); } }); };
+  body.querySelectorAll('input[data-q]').forEach(i => i.onchange = () => { setQ(i.dataset.q, i.checked); qdSave(); qdProg(body); });
+  body.querySelectorAll("[data-bulk]").forEach(b => b.onclick = () => { b.dataset.n.split("\t").forEach(n => setQ(n, b.dataset.bulk === "1")); qdSave(); qdProg(body); });
+  qdProg(body);
   body.querySelectorAll(".dx-pgh").forEach(b => b.onclick = () => { DEX.open[b.dataset.id] = !DEX.open[b.dataset.id]; renderKey(unl); });
 }
 
